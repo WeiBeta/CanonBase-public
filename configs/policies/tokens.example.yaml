@@ -1,0 +1,21 @@
+# Bearer Token 哈希登记模板（严禁提交真实明文 Token 或生产哈希）
+# 复制为 configs/policies/tokens.local.yaml（已被 .gitignore 忽略）
+# 使用 `uv run canonbase token-gen` 生成随机 Token 及其 64 位 SHA-256 哈希
+tokens:
+  - actor_id: demo-admin-local
+    project_id: demo
+    role: admin_full
+    token_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    disabled: true
+
+  - actor_id: demo-staff-ops
+    project_id: demo
+    role: staff_ops
+    token_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    disabled: true
+
+  - actor_id: demo-public-reader
+    project_id: demo
+    role: public
+    token_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+    disabled: true

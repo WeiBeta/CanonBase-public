@@ -1,0 +1,8 @@
+# 内网自签 TLS 反向代理模板（可选：仅当客户端强制要求 HTTPS 时使用）
+# 将 192.168.1.10 替换为你的局域网宿主机 IP 或内网域名
+https://192.168.1.10 {
+    tls internal
+    reverse_proxy host.docker.internal:18765 {
+        flush_interval -1
+    }
+}

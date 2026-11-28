@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "canonbase_demo": {
+      "command": "<PATH_TO_CANONBASE_REPO>/.venv/Scripts/canonbase.exe",
+      "args": [
+        "stdio-bridge",
+        "--url",
+        "http://127.0.0.1:18765/mcp/demo",
+        "--token-env",
+        "CANONBASE_TOKEN",
+        "--auto-start",
+        "--workdir",
+        "<PATH_TO_CANONBASE_REPO>"
+      ],
+      "env": {
+        "CANONBASE_TOKEN": "REPLACE_WITH_RAW_TOKEN",
+        "PYTHONUTF8": "1"
+      }
+    }
+  }
+}

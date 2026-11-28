@@ -1,0 +1,19 @@
+# Codex CLI MCP 接入模板（Streamable HTTP 直连）
+# 请先设置环境变量：CANONBASE_DEMO_TOKEN="REPLACE_WITH_RAW_TOKEN"
+
+[mcp_servers.canonbase_demo]
+url = "http://127.0.0.1:18765/mcp/demo"
+bearer_token_env_var = "CANONBASE_DEMO_TOKEN"
+startup_timeout_sec = 30
+tool_timeout_sec = 120
+
+# 如需离线按需冷启动网关，可改用 stdio-bridge：
+# [mcp_servers.canonbase_demo]
+# command = "<PATH_TO_CANONBASE_REPO>/.venv/Scripts/canonbase.exe"
+# args = [
+#   "stdio-bridge",
+#   "--url", "http://127.0.0.1:18765/mcp/demo",
+#   "--token-env", "CANONBASE_DEMO_TOKEN",
+#   "--auto-start",
+#   "--workdir", "<PATH_TO_CANONBASE_REPO>"
+# ]

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "canonbase_demo_readonly": {
+      "type": "streamable-http",
+      "url": "http://10.66.0.1:18765/mcp/demo",
+      "headers": {
+        "Authorization": "Bearer REPLACE_WITH_STAFF_READONLY_TOKEN"
+      }
+    }
+  }
+}

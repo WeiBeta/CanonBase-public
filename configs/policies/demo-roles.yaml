@@ -1,0 +1,41 @@
+# 星港运营示范库（demo）三级 RBAC 视野与工具白名单策略
+roles:
+  - role: admin_full
+    description: 知识库管理员：全量读写、因果溯源、审批提案与一键回滚
+    allowed_tools:
+      - "*"
+    writable_zones:
+      - "*"
+    can_view_superseded: true
+    max_assemble_chars: 80000
+    rate_limit_per_min: 180
+
+  - role: staff_ops
+    description: 内部运维与写作岗位：只读公开章与内部 SOP，自动剥离管理层行内块与高密 STUB，开放出稿 Linter
+    allowed_tools:
+      - get_index_brief
+      - search_knowledge
+      - get_section
+      - assemble_document
+      - query_params
+      - list_assets
+      - get_asset_mirror
+      - lint_outgoing_draft
+    writable_zones: []
+    can_view_superseded: false
+    max_assemble_chars: 30000
+    rate_limit_per_min: 60
+
+  - role: public
+    description: 对外公开口径只读视图：仅公开章节与参数公开兜底表述
+    allowed_tools:
+      - get_index_brief
+      - search_knowledge
+      - get_section
+      - assemble_document
+      - query_params
+      - lint_outgoing_draft
+    writable_zones: []
+    can_view_superseded: false
+    max_assemble_chars: 20000
+    rate_limit_per_min: 30

@@ -1,0 +1,28 @@
+# 星港运营示范库（demo）声明式违禁口径与防泄密 Linter 规则集
+forbid_meta_annotations: true
+forbid_tbd_placeholders_on_public: true
+
+rules:
+  - rule_id: DEMO-LEAK-FINANCE
+    category: internal_leak
+    severity: blocker
+    audiences: ["public", "staff_ops", "partner"]
+    pattern: "(?:保密底价|内部估值|董事储备金|控股比例)"
+    message: "命中内部财务/股权机密口径，禁止出现在对外或普通员工稿件中"
+    suggestion: "删除内部财务数据，改用参数库公开 fallback_wording"
+
+  - rule_id: DEMO-LEAK-VAULT
+    category: internal_leak
+    severity: blocker
+    audiences: ["public", "staff_ops", "partner"]
+    pattern: "(?:Project-Obsidian|密库口令|离线金库密码)"
+    message: "命中高密安全代号或口令词条，严禁外泄"
+    suggestion: "移除敏感代号，改为引导联系安全值班官"
+
+  - rule_id: DEMO-LEGAL-PROMISE
+    category: legal_compliance
+    severity: blocker
+    audiences: ["public", "partner"]
+    pattern: "(?:百分百包赔|绝对零故障|免费无限替换|系统自动终审)"
+    message: "对外承诺包含绝对化或越权表态，存在合规风险"
+    suggestion: "改为「依据《星港标准维保协议》及人工复核流程处理」"

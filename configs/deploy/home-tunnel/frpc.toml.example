@@ -1,0 +1,16 @@
+# 宿主机无窗 frpc TLS 反向隧道配置模板
+# 复制本文件为 frpc.local.toml（已被 .gitignore 忽略）并替换占位符
+
+serverAddr = "REPLACE_WITH_VPS_PUBLIC_IP"
+serverPort = 7000
+auth.method = "token"
+auth.token = "REPLACE_WITH_FRPS_TOKEN"
+transport.tls.enable = true
+loginFailExit = false
+
+[[proxies]]
+name = "canonbase-relay"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 18765
+remotePort = 18766

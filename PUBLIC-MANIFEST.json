@@ -1,0 +1,429 @@
+{
+  "file_count": 84,
+  "files": [
+    {
+      "bytes": 17,
+      "path": ".gitattributes",
+      "sha256": "1d5d71dcc6ccd28ab46a335349ecc74742ca4b81f4fcad212f8d134f70f1f13e"
+    },
+    {
+      "bytes": 857,
+      "path": ".github/workflows/ci.yml",
+      "sha256": "10d59b0570017865f631c902377274c50c035502f2f55728ca0680b12e16f88d"
+    },
+    {
+      "bytes": 806,
+      "path": ".gitignore",
+      "sha256": "41914e94b0f8ca276223348da79e9a054a57a5edf940fc47d063c4186b5ad458"
+    },
+    {
+      "bytes": 1194,
+      "path": "AGENTS.md",
+      "sha256": "df57ae221d5d0b4b050ab6f1ab2b340a83c59e94a9daa807f67676267dd407e8"
+    },
+    {
+      "bytes": 34523,
+      "path": "LICENSE",
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+    },
+    {
+      "bytes": 6762,
+      "path": "README.md",
+      "sha256": "6b101c4a3adfe6d8548eacf9650a8542ec58b068bcf03f79ff03b4aacb3bf109"
+    },
+    {
+      "bytes": 5455,
+      "path": "README.zh-CN.md",
+      "sha256": "1cd87793552f4a94ffba8234a2c6d0a5d384b27d276cdcd0cf9afb40ad78b8b6"
+    },
+    {
+      "bytes": 0,
+      "path": "backups/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 839,
+      "path": "backups/README.md",
+      "sha256": "8f7c80e9db60a046d6c23bded809ad686fb2405a53cbe8f9829034487a2397d7"
+    },
+    {
+      "bytes": 853,
+      "path": "configs/README.md",
+      "sha256": "03e4fab486ceb6c00ad5b268d87bb3471f61e15e9ebd124fd25be3499147a101"
+    },
+    {
+      "bytes": 0,
+      "path": "configs/deploy/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 289,
+      "path": "configs/deploy/Caddyfile.example",
+      "sha256": "da491a0cd7d979091441be8bb6091dd8532589ff7041e0f9293d770275fc7251"
+    },
+    {
+      "bytes": 1649,
+      "path": "configs/deploy/README.md",
+      "sha256": "7945e65cc586662d554b168edff8d4ea14b4635c02afda576ee99d64ae72ec15"
+    },
+    {
+      "bytes": 2349,
+      "path": "configs/deploy/configure-firewall.ps1",
+      "sha256": "bbb9bd7d6470b9a5a6c5c75dc96ed4b44fd7749baa6b5196f5d776e4c30b34c5"
+    },
+    {
+      "bytes": 6078,
+      "path": "configs/deploy/daily-backup.ps1",
+      "sha256": "fa935fdab51d8aaedd95c06d46cf059ca6781023d3f3bdc62b77fdc1063c4baf"
+    },
+    {
+      "bytes": 1019,
+      "path": "configs/deploy/docker-compose.caddy.yml",
+      "sha256": "4e8dac7b60764949c150cf39af8e0c14ef05faf33b90d1bbac269dde2e56b8e3"
+    },
+    {
+      "bytes": 419,
+      "path": "configs/deploy/home-tunnel/frpc.toml.example",
+      "sha256": "95bc578bab991cebd35afce71ce6cc1aa7735f604f6a823931fb56f10d21dd6a"
+    },
+    {
+      "bytes": 5264,
+      "path": "configs/deploy/home-tunnel/install-frpc-tunnel.ps1",
+      "sha256": "6b7d754fe76bfdc14a6cf9090c06d14d33d088551eac033799c09112629ab7d2"
+    },
+    {
+      "bytes": 2187,
+      "path": "configs/deploy/install-local-elevated.ps1",
+      "sha256": "b174c4015ffe453361050a34144cb3f2409554edeee02b113c5e3c0f2781f7df"
+    },
+    {
+      "bytes": 5388,
+      "path": "configs/deploy/register-service-task.ps1",
+      "sha256": "c741914f11980e15618ab1ea89587d502fe54bf2bffde9aa6d37de5138b3f40e"
+    },
+    {
+      "bytes": 1116,
+      "path": "configs/deploy/vps-relay/README.md",
+      "sha256": "c179e2f9fd7a5d6e26ae300b3d7cc4b2b6dcaa9c459a97f1856ecd6f7bbaf8a9"
+    },
+    {
+      "bytes": 2825,
+      "path": "configs/deploy/vps-relay/add-staff-peer.sh",
+      "sha256": "65420ccde98aff4f43ac142607b93470f04afcfab026845fb7b7b543789df887"
+    },
+    {
+      "bytes": 7875,
+      "path": "configs/deploy/vps-relay/setup-vps-relay.sh",
+      "sha256": "32edd83d0ee787c9eba5f6bbbb66cc1cd0eddbb2d47d3f191d0f7d35011b4f8b"
+    },
+    {
+      "bytes": 0,
+      "path": "configs/harness/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1428,
+      "path": "configs/harness/README.md",
+      "sha256": "ef1e086bff1ce873c0b66a559056801346f7ae5f9723805d3250f4a9b98d04b7"
+    },
+    {
+      "bytes": 470,
+      "path": "configs/harness/antigravity.mcp_config.example.json",
+      "sha256": "74098cdcd7c9f70e749819f547a2d3d896d644fd42ec81ed330935d5d9c16489"
+    },
+    {
+      "bytes": 649,
+      "path": "configs/harness/codex.config.example.toml",
+      "sha256": "f7de794b6acf61f07dba2bbc2827d35037af6715c2d6cc37051d2f99b119abc8"
+    },
+    {
+      "bytes": 470,
+      "path": "configs/harness/gemini-cli.settings.example.json",
+      "sha256": "74098cdcd7c9f70e749819f547a2d3d896d644fd42ec81ed330935d5d9c16489"
+    },
+    {
+      "bytes": 1619,
+      "path": "configs/harness/skills/kb-copywriting/SKILL.md",
+      "sha256": "784ff27875f76bc80a57cae80a607735d2265b15cb259dd25941592de7d482c3"
+    },
+    {
+      "bytes": 241,
+      "path": "configs/harness/workbuddy.mcp_config.example.json",
+      "sha256": "5277435f1c14abfa33d4befa451efaabe709ec0abf495b68f4386bf72d3bad07"
+    },
+    {
+      "bytes": 0,
+      "path": "configs/policies/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1278,
+      "path": "configs/policies/demo-linter.yaml",
+      "sha256": "5ed4c83c97f93d4d59fa4909ad426b6b519a6e992940eafccd2b7ce1e594ee8e"
+    },
+    {
+      "bytes": 1221,
+      "path": "configs/policies/demo-roles.yaml",
+      "sha256": "63d8cb9c6dccccaf82b31b741705f6b840d6c1c03020f1720915ed0f6cd66e3d"
+    },
+    {
+      "bytes": 785,
+      "path": "configs/policies/tokens.example.yaml",
+      "sha256": "aa3f6cf6cd487ebb1cf7b6f64e8f5c7fd50b18ed465fae357d395dbbfc9fef84"
+    },
+    {
+      "bytes": 0,
+      "path": "configs/projects/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 542,
+      "path": "configs/projects/demo.yaml",
+      "sha256": "28af89fbfdbfd5827684068bfb6567768f227dec9f75a295ebda14a4096eed1e"
+    },
+    {
+      "bytes": 5288,
+      "path": "docs/ARCHITECTURE.md",
+      "sha256": "ca754653d95743c9230d7cebcada5c98272a7ba030eb40bc7c8363eb75238be5"
+    },
+    {
+      "bytes": 4472,
+      "path": "docs/DEPLOY-RELAY.md",
+      "sha256": "1f607df4903202f29df2735100a79cadb36213645cdffbc83d93b62042844deb"
+    },
+    {
+      "bytes": 3325,
+      "path": "docs/QUICKSTART.md",
+      "sha256": "c2953a1c11315fd85a2a12cf1d9fc190098e03e3f124b8f1306da8434db34290"
+    },
+    {
+      "bytes": 221,
+      "path": "examples/demo-kb/assets/board_memo.md",
+      "sha256": "8e7c4ad9ac92883347f93bd84ed9ae4d247a9530eb6b06911863334a9f585da1"
+    },
+    {
+      "bytes": 293,
+      "path": "examples/demo-kb/assets/public_handbook.md",
+      "sha256": "8a5e095f74d30e745bbeb8ea51522a38d487dd361c11eb099927294730796364"
+    },
+    {
+      "bytes": 10721,
+      "path": "examples/demo-kb/seed_demo.py",
+      "sha256": "1194aeb41f4c803db41beb337dbe8d5f72285aae761626e308fa711ff41cc588"
+    },
+    {
+      "bytes": 1118,
+      "path": "pyproject.toml",
+      "sha256": "4da9a636cf5336a88534488488221ffc15945fd2dfe52fef06085e576e2bd74e"
+    },
+    {
+      "bytes": 293,
+      "path": "src/canonbase/__init__.py",
+      "sha256": "cf414a5c568e76f68df7f670979f75e91e9821d86d35f52af3b8795131a29a90"
+    },
+    {
+      "bytes": 10702,
+      "path": "src/canonbase/cli.py",
+      "sha256": "34f0e4dd440533349af2ea91de9137b57a7f8f9186d602f54771a0e9f3a40f14"
+    },
+    {
+      "bytes": 0,
+      "path": "src/canonbase/compiler/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 37,
+      "path": "src/canonbase/compiler/__init__.py",
+      "sha256": "6848fefe274f35da0c3b60366745f850019c69694d21f27eb5c7fe235c44e290"
+    },
+    {
+      "bytes": 24280,
+      "path": "src/canonbase/compiler/web_builder.py",
+      "sha256": "db7e77d5a7979460451c3330c72758e9ac1df34d7900ee87a700fc15f9c5c47e"
+    },
+    {
+      "bytes": 0,
+      "path": "src/canonbase/core/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 41,
+      "path": "src/canonbase/core/__init__.py",
+      "sha256": "0ca482335c218383ab1cf8304e5f5b78da616f36f0e18c2b41f0c924aef3839a"
+    },
+    {
+      "bytes": 10594,
+      "path": "src/canonbase/core/assets.py",
+      "sha256": "43c62ba504ebe5ce92b0d194111bcc42b8f791fceec9c636a2dbc6c67c4b07ed"
+    },
+    {
+      "bytes": 6875,
+      "path": "src/canonbase/core/backup.py",
+      "sha256": "e6de594f03ccfcad4ca470078336ba168ed4cb36914251256197e75132c357d4"
+    },
+    {
+      "bytes": 3945,
+      "path": "src/canonbase/core/config.py",
+      "sha256": "96bc1edbe5621828387f8bf567f96285253374cdc48e85301bcd1d1e2ef9f671"
+    },
+    {
+      "bytes": 7209,
+      "path": "src/canonbase/core/models.py",
+      "sha256": "1ef8a632a140994e4e6b420c388bfc7f90f7645fcdd2ea7438136d3b306d5f4b"
+    },
+    {
+      "bytes": 16036,
+      "path": "src/canonbase/core/patch.py",
+      "sha256": "deab206d49712296aa6fde4e381550e60a0a5d2bf08203be229e3d56e5cc364d"
+    },
+    {
+      "bytes": 5634,
+      "path": "src/canonbase/core/redaction.py",
+      "sha256": "1d2209a750e76baeaa11393e2d89b7083bc3597bf987b5f795a3616493d96ac6"
+    },
+    {
+      "bytes": 4443,
+      "path": "src/canonbase/core/repository.py",
+      "sha256": "7cecb7c6d1e140b8adfd20617ea24b6f86859ef9eefb7a70c5bae1fdfef9eb78"
+    },
+    {
+      "bytes": 4271,
+      "path": "src/canonbase/core/search.py",
+      "sha256": "df1fb308e27d4bf3ca65f1981cbc5d38cb21d9215383b3692f03813051210af6"
+    },
+    {
+      "bytes": 26554,
+      "path": "src/canonbase/core/service.py",
+      "sha256": "6bc9cd47f19334e6cb2687d0086fcf4cc8e20c87746a51343d03ba38e685418b"
+    },
+    {
+      "bytes": 49,
+      "path": "src/canonbase/core/storage/__init__.py",
+      "sha256": "68265f65afedaec3307fb4d815e45ae8ccc9154741a52bc1e4e66cf326cd7152"
+    },
+    {
+      "bytes": 12003,
+      "path": "src/canonbase/core/storage/schema_core.sql",
+      "sha256": "00b774dfe5fc23c60c84d8d05beaea49ca82b22034a78bfba29462407aa95377"
+    },
+    {
+      "bytes": 49839,
+      "path": "src/canonbase/core/storage/sqlite_repo.py",
+      "sha256": "c3771123e5141b97295a1409dfc4a542c2c15c3577b620f4ec327a23d000c84e"
+    },
+    {
+      "bytes": 0,
+      "path": "src/canonbase/linter/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 45,
+      "path": "src/canonbase/linter/__init__.py",
+      "sha256": "bf6eefc52c422d6eb0e48bfbe8f85a7d8e7152fa5325350f2df72b83a7653ef9"
+    },
+    {
+      "bytes": 5645,
+      "path": "src/canonbase/linter/engine.py",
+      "sha256": "08b3581aa75ad0032913d5a475c8eedf805243a021685626fda015420c2d9388"
+    },
+    {
+      "bytes": 0,
+      "path": "src/canonbase/mcp/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 45,
+      "path": "src/canonbase/mcp/__init__.py",
+      "sha256": "76cb3eb3749fbb8b254d947543f487869189016beb13f8960cc58d326426cb3c"
+    },
+    {
+      "bytes": 4924,
+      "path": "src/canonbase/mcp/auth.py",
+      "sha256": "3fa2d702b2fb75ffc8461acc96c24e79d69fa3895828ec24351b77a99e0a5e3e"
+    },
+    {
+      "bytes": 28996,
+      "path": "src/canonbase/mcp/server.py",
+      "sha256": "4fd6a2975e1a7f393ae71d0e0f285223c00beaf734f99029b062a79b0107f9e1"
+    },
+    {
+      "bytes": 10735,
+      "path": "src/canonbase/mcp/stdio_bridge.py",
+      "sha256": "4cbe369d37df9a04675a7bf972c6c5c0b32b5b06dc00c2849fce0b8bde480b52"
+    },
+    {
+      "bytes": 0,
+      "path": "src/canonbase/migrations/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 58,
+      "path": "src/canonbase/migrations/__init__.py",
+      "sha256": "8d831df8c2c151b65128ebd92b9e10be1f32b537e87e3efc1c521789cdedfed8"
+    },
+    {
+      "bytes": 0,
+      "path": "src/canonbase/plugins/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 34,
+      "path": "src/canonbase/plugins/__init__.py",
+      "sha256": "da7d3953572801efb68dc1ef3a4cc9b46ed3e2cf0171e2006fb73d759f3373cc"
+    },
+    {
+      "bytes": 1374,
+      "path": "src/canonbase/plugins/base.py",
+      "sha256": "1eea74431eeefaf5d863c8b4c23efea9d7e4c46e1f05cf9aa5b5693bfd91d080"
+    },
+    {
+      "bytes": 1022,
+      "path": "src/canonbase/plugins/loader.py",
+      "sha256": "f6c0361672cc92214af5238b38f02bf7818bb94b12ed4e7b19a801664e61d9e7"
+    },
+    {
+      "bytes": 0,
+      "path": "tests/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 2609,
+      "path": "tests/test_backup_recovery.py",
+      "sha256": "0b11124f7d9ed3ce6471f7ca01473de65f2cc3787dbee7bb897b00b0f4671ae2"
+    },
+    {
+      "bytes": 8867,
+      "path": "tests/test_core_storage.py",
+      "sha256": "987cbb7610312ca5665c97ff342cfe02643c4c11e49d8d6e66d663b2865afa64"
+    },
+    {
+      "bytes": 10673,
+      "path": "tests/test_mcp_concurrency.py",
+      "sha256": "3e09da410be9a51bc7b9d50e2a5eb2b26769367e84898f54a1ceff8c687b4531"
+    },
+    {
+      "bytes": 7250,
+      "path": "tests/test_patch_and_rollback.py",
+      "sha256": "76ae0a32483e4f737bdc554799a2d4c6ef5729c572be860a990ee92b89309e60"
+    },
+    {
+      "bytes": 7853,
+      "path": "tests/test_public_demo_e2e.py",
+      "sha256": "8cd77af702c9370b9eb0df067439effe4b6f36b69e0c15f2834ea7eb7bb71d37"
+    },
+    {
+      "bytes": 5483,
+      "path": "tests/test_rbac_and_linter.py",
+      "sha256": "18d41c5a019661f0f71366a809351cbd9cea09734c2a56fc6bd292bbbda4da4a"
+    },
+    {
+      "bytes": 309213,
+      "path": "uv.lock",
+      "sha256": "ec00859a1d2b27a54816f1096060531eaecc8c58f9756fcbc3df87fa9483452b"
+    }
+  ],
+  "license": "AGPL-3.0-only",
+  "project": "CanonBase-public",
+  "release_tag": "public-1.0.0-r1",
+  "schema_version": 1
+}

@@ -1,0 +1,21 @@
+# 大罗洞观（CanonBase）开源示范项目配置：星港运营示范库（demo）
+project_id: demo
+display_name: "星港运营示范库（Starport Ops Demo）"
+db_path: "data/demo.db"
+plugin: null
+index_budget_chars: 10000
+
+custom_dict_words:
+  - "大罗洞观"
+  - "星港泊位"
+  - "纯托管"
+  - "维保费率"
+  - "应急预案"
+  - "审计留痕"
+  - "防脑补"
+
+asset_roots:
+  demo_assets: "examples/demo-kb/assets"
+
+roles_policy_path: "configs/policies/demo-roles.yaml"
+linter_policy_path: "configs/policies/demo-linter.yaml"
