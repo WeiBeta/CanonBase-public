@@ -1,5 +1,5 @@
 {
-  "file_count": 84,
+  "file_count": 85,
   "files": [
     {
       "bytes": 17,
@@ -27,14 +27,19 @@
       "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
     },
     {
-      "bytes": 6762,
+      "bytes": 7431,
       "path": "README.md",
-      "sha256": "6b101c4a3adfe6d8548eacf9650a8542ec58b068bcf03f79ff03b4aacb3bf109"
+      "sha256": "aa65a2371ea5e9764cd21311682f6e633f3866c8350fe588f3aaa0be8e7969d6"
     },
     {
-      "bytes": 5455,
+      "bytes": 7712,
       "path": "README.zh-CN.md",
-      "sha256": "1cd87793552f4a94ffba8234a2c6d0a5d384b27d276cdcd0cf9afb40ad78b8b6"
+      "sha256": "fffd15d66371138a59271118e9a767c7f388930f411ff600ac86b59ebb898478"
+    },
+    {
+      "bytes": 170198,
+      "path": "assets/hero.jpg",
+      "sha256": "9d343158b881cfbe6c89319e9c118df0887e48e0cc8aff06b0c84d8a03207d77"
     },
     {
       "bytes": 0,
@@ -424,6 +429,6 @@
   ],
   "license": "AGPL-3.0-only",
   "project": "CanonBase-public",
-  "release_tag": "public-1.0.0-r1",
+  "release_tag": "public-1.0.0-r2",
   "schema_version": 1
 }

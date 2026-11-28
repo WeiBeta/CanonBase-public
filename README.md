@@ -1,109 +1,105 @@
 <div align="center">
 
+![Conceptual illustration of 大罗洞观 (CanonBase): a dark-obsidian and antique-brass celestial armillary observatory radiating amber and cyan causal filaments above a black reflecting pool.](assets/hero.jpg)
+
 # 大罗洞观 / CanonBase
 
-**English** · [简体中文](README.zh-CN.md)　|　[Quickstart](docs/QUICKSTART.md) · [Architecture](docs/ARCHITECTURE.md) · [Relay Deploy](docs/DEPLOY-RELAY.md) · [AGPL-3.0-only](LICENSE)
+**SQLite-backed knowledge base, causal impact graph, and FastMCP gateway for multi-agent teams that cannot afford silent overwrites or accidental leaks.**
 
-*Agent-native private knowledge base & causal insight MCP engine.*  
-*面向纯 Agent 协作的私有知识库与因果洞察底座。*
+[简体中文](README.zh-CN.md) · **English** · [Quickstart](docs/QUICKSTART.md) · [Architecture](docs/ARCHITECTURE.md) · [Relay Deploy](docs/DEPLOY-RELAY.md) · [Releases](https://github.com/WeiBeta/CanonBase-public/releases)
+
+![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-6c63ff)
+![Python 3.13+](https://img.shields.io/badge/Python-3.13+-14b8a6)
+![FastMCP Streamable HTTP](https://img.shields.io/badge/FastMCP-Streamable_HTTP-d9a441)
 
 </div>
 
----
+## Why this exists
 
-## Why CanonBase (大罗洞观)?
+Team knowledge bases rot fast in loose Markdown folders, spreadsheets, and PDFs. One Agent reads too much context and misses a boundary rule; another edits a pricing figure without knowing which clauses or contracts depend on it; a third writes a customer-facing draft that accidentally leaks internal margins or hallucinates a policy it had no permission to read.
 
-Most team knowledge bases rot in static Markdown folders, spreadsheets, and PDFs: every AI Agent reads too much context, misses hidden downstream impacts when one number changes, accidentally leaks internal clauses to public drafts, or overwrites another Agent's edits.
+**CanonBase (大罗洞观)** turns one local **SQLite (WAL + FTS5)** file per project into a governed, Agent-native **FastMCP Streamable HTTP** engine. It needs no vector database or cloud lock-in, runs natively on Windows/Linux/macOS via Python 3.13 + `uv`, and keeps external asset folders strictly read-only.
 
-**CanonBase** turns a lightweight local **SQLite (WAL + FTS5)** file per project into a strictly governed, Agent-native **FastMCP Streamable HTTP** knowledge engine:
+## What you get
 
-- **One Database per Project, Zero Heavy Infra**: Runs natively on Windows, Linux, or macOS via Python 3.13 + `uv`. No external vector DB or cloud lock-in.
-- **Chinese & Identifier-Safe FTS5 Search**: Pairs SQLite FTS5 with a `jieba` search-segmented shadow column and per-project custom dictionaries so 2-character Chinese terms and hyphenated IDs (e.g. `OPS-INC-01`) match accurately.
-- **Scoped Parameters & Causal Impact Graph**: Every numeric parameter requires a non-empty `scope` (plus optional public `fallback_wording`) and links to downstream sections/assets via `cb_edges`, letting Agents run `trace_impact` before editing a single figure.
-- **Multi-Tier RBAC + Inline Redaction + Anti-Hallucination STUBs**:
-  - Wrap sensitive paragraphs inline with `<!-- cb:roles=admin_full -->...<!-- /cb -->` — lower-privilege roles never see them in `get_section`, `assemble_document`, or FTS5 snippets.
-  - Restricted documents return explicit `🔒 STUB` notices so Agents know a rule exists *without hallucinating hidden numbers*.
-- **Declarative Hard-Block Linter**: YAML regex rules enforce zero-leakage and legal compliance both **before write** and via `lint_outgoing_draft` before any draft leaves the organization.
-- **Safe Multi-Agent Concurrency & Auditable Rollback**: Per-project async write locks, `expected_revision` optimistic locking, `idempotency_key` deduplication, unique-anchor `patch_section`, full revision keyframe history, and one-call `rollback_revision`.
-- **Read-Only Controlled Asset Mirrors**: Pure-Python (`python-docx`, `openpyxl`, `pymupdf`) incremental SHA-256 text mirrors with `frozen=1` tamper locks — external source folders stay strictly read-only.
-- **Deterministic Offline Static Web Compiler**: Compiles role-isolated, zero-CDN HTML portals (with client-side search and UTF-8 ZIP packaging) that pass strict outbound leak checks before writing to disk.
-- **Zero-Exposure Cross-Internet Relay**: Gateway defaults to `block_remote_admin=true` (blocking write-capable roles over `X-CanonBase-Ingress: remote-relay` or non-loopback IPs with `403 REMOTE_WRITE_FORBIDDEN`) and ships turnkey WireGuard `/32` + `frp` TLS + Nginx relay scripts.
+| Failure mode | What CanonBase provides |
+| --- | --- |
+| Agents burning context by reading whole folders | Char-budgeted `get_index_brief` + FTS5 with `jieba` search segmentation & custom dictionaries (2-char Chinese terms and hyphenated IDs like `OPS-012` match accurately) |
+| Changing one figure and breaking downstream docs | Mandatory `scope` + public `fallback_wording` on `cb_params`, linked via `cb_edges` for upstream/downstream `trace_impact` |
+| Mixing internal secrets with public drafts, or Agents hallucinating hidden rules | Inline `<!-- cb:roles=... -->...<!-- /cb -->` redaction stripped from reads/search snippets + explicit `🔒 STUB` notices for restricted documents |
+| Soft linter warnings that still ship forbidden wording | Declarative YAML hard-block Linter enforced on write and via `lint_outgoing_draft` (`blocker_count > 0` hard-fails) |
+| Parallel Agents overwriting each other silently | Per-project async write lock, `expected_revision` optimistic lock, `idempotency_key` deduplication, unique-anchor `patch_section`, keyframe snapshots, and `rollback_revision` |
+| Exposing admin write endpoints when serving remote staff | Default-ON `block_remote_admin=true` (`403 REMOTE_WRITE_FORBIDDEN` over `X-CanonBase-Ingress: remote-relay` or non-loopback IPs) + WireGuard `/32` & `frp` TLS relay scripts |
 
----
+## Architecture & isolation flow
 
-## 60-Second Quickstart
+```mermaid
+flowchart LR
+    L[Local Agents<br/>Antigravity / Codex / Gemini CLI] -->|stdio-bridge / loopback HTTP| GW
+    R[Remote Read-Only Agents<br/>WireGuard /32] -->|VPS Nginx + remote-relay header| GW
+    GW[FastMCP Gateway<br/>127.0.0.1:18765] -->|Bearer SHA-256 + RBAC + Rate Limit| RT[ProjectRuntime<br/>Per-Project AsyncLock]
+    RT --> DB[(SQLite WAL + FTS5<br/>8 cb_* tables + optional plugin)]
+    RT --> LINT[YAML Hard-Block Linter<br/>& Inline Redaction]
+    RT --> WEB[Offline Static Web<br/>& UTF-8 ZIP Compiler]
+```
+
+- **Protocol-level RBAC**: Read-only tokens never even see write tools in `tools/list`; direct attempts return `TOOL_FORBIDDEN`, and cross-project calls return `403 PROJECT_MISMATCH`.
+- **Read-only controlled assets**: Pure-Python (`python-docx`, `openpyxl`, `pymupdf`) incremental SHA-256 text mirrors with `frozen=1` tamper locks.
+- **Hot backups**: SQLite Online Backup API + isolated `manifest.sha256` & `PRAGMA integrity_check` verification without blocking WAL reads/writes.
+
+## Try the Demo KB in 60 seconds
 
 ```bash
-# 1. Install dependencies (Python 3.13 + uv)
+git clone https://github.com/WeiBeta/CanonBase-public.git
+cd CanonBase-public
 uv sync --dev
 
-# 2. Seed the runnable Demo Knowledge Base (`demo`) & build offline static Web sites
+# 1. Seed the Starport Ops Demo KB (`demo`) & build 3 role-isolated offline static sites
 uv run python examples/demo-kb/seed_demo.py
 
-# 3. Run the automated verification suite
+# 2. Verify code style and standalone test suite
 uv run ruff check .
 uv run pytest -v
 
-# 4. Generate a local Bearer token & start the FastMCP gateway
+# 3. Generate a local Bearer token & launch the FastMCP gateway
 uv run canonbase token-gen --prefix cb_demo
 # Copy configs/policies/tokens.example.yaml -> configs/policies/tokens.local.yaml and paste token_sha256
 uv run canonbase serve --host 127.0.0.1 --port 18765
 ```
 
-Open `dist/web/demo-public/index.html` vs `dist/web/demo-admin_full/index.html` in any browser to see role-isolated inline redaction and STUB rendering side by side.
+Open `dist/web/demo-public/index.html` beside `dist/web/demo-admin_full/index.html` in any browser to see inline redaction stripping and anti-hallucination STUB rendering side by side. See [docs/QUICKSTART.md](docs/QUICKSTART.md) for full harness registration.
 
-For full harness setup (Antigravity, Codex CLI, Gemini CLI, remote read-only clients), see [docs/QUICKSTART.md](docs/QUICKSTART.md).
-
----
-
-## Core MCP Toolset (18 Built-in Tools)
+## 18 built-in MCP tools
 
 | Category | Tools |
-|---|---|
-| **Discovery & Read** | `get_index_brief` (char-budgeted), `search_knowledge`, `get_section`, `assemble_document`, `query_params`, `get_decisions`, `trace_impact` |
-| **Controlled Assets** | `list_assets`, `get_asset_mirror` (paginated) |
-| **Compliance Gate** | `lint_outgoing_draft` (hard-blocks `blocker_count > 0`) |
-| **Governed Writes** | `patch_section` (unique anchor + optimistic lock + idempotency), `upsert_param`, `record_decision`, `link_edge`, `rollback_revision` |
-| **Async Handoff** | `submit_handoff`, `list_handoff`, `approve_proposal` |
+| --- | --- |
+| **Discovery & Read** | `get_index_brief` · `search_knowledge` · `get_section` · `assemble_document` · `query_params` · `get_decisions` · `trace_impact` |
+| **Controlled Assets** | `list_assets` · `get_asset_mirror` (paginated) |
+| **Compliance Gate** | `lint_outgoing_draft` |
+| **Governed Writes** | `patch_section` · `upsert_param` · `record_decision` · `link_edge` · `rollback_revision` |
+| **Async Handoff** | `submit_handoff` · `list_handoff` · `approve_proposal` |
 
-Protocol-level tool filtering ensures read-only tokens never even see write tools in `tools/list`, and attempting direct calls returns `TOOL_FORBIDDEN`.
+## Repository layout
 
----
+| Path | Contents |
+| --- | --- |
+| [`src/canonbase/`](src/canonbase/__init__.py) | Core engine (SQLite WAL + FTS5, patch/redaction/backup/assets), YAML linter, FastMCP gateway, `stdio-bridge`, offline static Web compiler, and `CanonBasePlugin` protocol |
+| [`configs/projects/`](configs/projects/demo.yaml) | Per-project YAML config (`demo.yaml`; add new KBs with zero Python code) |
+| [`configs/policies/`](configs/policies/demo-roles.yaml) | RBAC role tool whitelists, declarative YAML linter rules, and Bearer token hash template |
+| [`configs/harness/`](configs/harness/README.md) | Antigravity, Codex CLI, Gemini CLI, and remote client templates + 5-step copywriting skill |
+| [`configs/deploy/`](configs/deploy/README.md) | Windows persistent daemon, daily Online Backup, firewall, Caddy TLS, and WireGuard `/32` + `frp` TLS relay scripts |
+| [`examples/demo-kb/`](examples/demo-kb/seed_demo.py) | Turnkey Starport Ops Demo KB seed script and read-only sample assets |
+| [`docs/`](docs/QUICKSTART.md) | [Quickstart](docs/QUICKSTART.md), [Architecture](docs/ARCHITECTURE.md), and [LAN / Relay Deployment](docs/DEPLOY-RELAY.md) |
+| [`tests/`](tests/test_public_demo_e2e.py) | Standalone storage, rollback, RBAC/linter, 10-way concurrency, backup, and Demo E2E tests |
 
-## Repository Layout
+## Public edition and contributing
 
-```text
-CanonBase-public/
-├── src/canonbase/
-│   ├── core/          # SQLite WAL repo, FTS5 jieba search, patch, redaction, backup, assets
-│   ├── linter/        # Declarative YAML hard-block linter engine
-│   ├── mcp/           # FastMCP Streamable HTTP gateway, RBAC auth, stdio-bridge
-│   ├── compiler/      # Role-isolated offline static Web compiler & UTF-8 ZIP packager
-│   ├── plugins/       # CanonBasePlugin extension protocol & plugin loader
-│   └── cli.py         # Unified CLI (init-project / serve / backup / compile / token-gen / stdio-bridge)
-├── configs/
-│   ├── projects/      # Per-project YAML config (demo.yaml)
-│   ├── policies/      # RBAC roles, YAML linter rules, token hash template
-│   ├── harness/       # Antigravity / Codex / Gemini CLI / remote MCP templates & copywriting skill
-│   └── deploy/        # Windows scheduled tasks, daily backup, firewall, Caddy, WireGuard+frp relay
-├── examples/demo-kb/  # Turnkey Starport Ops Demo KB & read-only sample assets
-├── docs/              # Quickstart, Architecture, and Cross-Internet Relay Deployment guides
-├── tests/             # Standalone unit, concurrency, RBAC, backup & E2E tests
-├── PUBLIC-MANIFEST.json
-└── LICENSE            # GNU AGPLv3 (AGPL-3.0-only)
-```
+`CanonBase-public` is generated deterministically from a frozen commit of the private source repository with its own manifest (`PUBLIC-MANIFEST.json`) and zero private Git history. Private deployments, business data, operational logs, and credentials never enter this repository.
 
----
-
-## Documentation
-
-- [Quickstart Guide](docs/QUICKSTART.md) — Local setup, Demo KB, and multi-harness MCP connection
-- [Architecture Overview](docs/ARCHITECTURE.md) — 8-table `cb_*` schema, FTS5 `jieba`, dual-layer MCP gate, and `CanonBasePlugin`
-- [LAN & Cross-Internet Relay Deployment](docs/DEPLOY-RELAY.md) — Windows persistent daemon, daily Online Backup, and WireGuard `/32` + `frp` TLS relay
-- [中文说明文档](README.zh-CN.md) — 完整简体中文介绍与快速上手
-
----
+Issues and pull requests are welcome with a minimal sanitized reproduction and test coverage (`uv run ruff check . && uv run pytest -v`).
 
 ## License
 
-This project is licensed under **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)**. See [LICENSE](LICENSE) for full terms.
+Licensed under [GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)](LICENSE).
+
+*The cover image (`assets/hero.jpg`) is a conceptual illustration generated for this project; it is not a product screenshot or performance evidence.*
