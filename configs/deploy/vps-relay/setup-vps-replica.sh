@@ -48,8 +48,10 @@ chmod 640 "$BASE_DIR/sync.env"
 chown root:"$SERVICE_USER" "$BASE_DIR/sync.env"
 
 cd "$APP_DIR"
-uv sync --no-dev
-chown -R "${SERVICE_USER}:${SERVICE_USER}" "$APP_DIR/data" "$APP_DIR/dist" "$APP_DIR/configs/projects-replica"
+export UV_PYTHON_INSTALL_DIR="${APP_DIR}/.uv-python"
+mkdir -p "$UV_PYTHON_INSTALL_DIR"
+uv sync --no-dev --python "${PYTHON_VER:-3.13}"
+chown -R "${SERVICE_USER}:${SERVICE_USER}" "$UV_PYTHON_INSTALL_DIR" "$APP_DIR/.venv" "$APP_DIR/data" "$APP_DIR/dist" "$APP_DIR/configs/projects-replica"
 
 cat > /etc/systemd/system/canonbase-replica.service <<EOF
 [Unit]
@@ -149,5 +151,9 @@ EOF
 ln -sf /etc/nginx/sites-available/canonbase-wg-relay /etc/nginx/sites-enabled/canonbase-wg-relay
 nginx -t
 systemctl reload nginx
+
+if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
+  ufw allow in on wg0 to "${WG_IP}" port "${RELAY_HTTP_PORT}" proto tcp comment "CanonBase WG Relay HTTP" >/dev/null
+fi
 
 echo "[OK] CanonBase cloud replica (${ALLOWED_PROJECT}) active on http://${WG_IP}:${RELAY_HTTP_PORT}/mcp/${ALLOWED_PROJECT}"

@@ -205,6 +205,7 @@ echo "=== [6/6] 若本机启用 ufw 则仅放行 WireGuard/FRP 端口 ==="
 if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
   ufw allow "${WG_PORT}/udp" comment "CanonBase WireGuard" >/dev/null
   ufw allow "${FRPS_PORT}/tcp" comment "CanonBase FRPS TLS" >/dev/null
+  ufw allow in on "${WG_IF}" to "${WG_IP}" port "${RELAY_HTTP_PORT}" proto tcp comment "CanonBase WG Relay HTTP" >/dev/null
 fi
 
 PUBLIC_IP="${VPS_PUBLIC_IP:-$(

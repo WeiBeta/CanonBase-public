@@ -122,14 +122,14 @@
       "sha256": "65420ccde98aff4f43ac142607b93470f04afcfab026845fb7b7b543789df887"
     },
     {
-      "bytes": 7875,
+      "bytes": 7999,
       "path": "configs/deploy/vps-relay/setup-vps-relay.sh",
-      "sha256": "32edd83d0ee787c9eba5f6bbbb66cc1cd0eddbb2d47d3f191d0f7d35011b4f8b"
+      "sha256": "34321de1056af4344c89943b736c080c99e78bbb52c4ca19864fe5ad0334ef80"
     },
     {
-      "bytes": 5162,
+      "bytes": 5524,
       "path": "configs/deploy/vps-relay/setup-vps-replica.sh",
-      "sha256": "f681e354d32f860d56a8e9551129bf11b1fd108bf628dcae37c57ffc67d9a712"
+      "sha256": "c48989831243c34b7dcd1cde5d6023d7f526c625022515e59832f2b26fcf403c"
     },
     {
       "bytes": 0,
@@ -229,7 +229,7 @@
     {
       "bytes": 1118,
       "path": "pyproject.toml",
-      "sha256": "afb51c33d0abaf2b45f95b72bc111a10abb678a727cbe324f7a4a0147d3b8671"
+      "sha256": "974d18cdee5116a6ecbd0190a3f20613f83e61c9797c6315046b87361a87dc2d"
     },
     {
       "bytes": 293,
@@ -469,11 +469,11 @@
     {
       "bytes": 309213,
       "path": "uv.lock",
-      "sha256": "bd5b6976ecb8d059766307f618cab84327431770a9b8efbfa4057cd630d00b4f"
+      "sha256": "452d6ff2a157bbbc838dc3f2bb0a5193c04f35f43963501890f21c7a371dfe3d"
     }
   ],
   "license": "AGPL-3.0-only",
   "project": "CanonBase-public",
-  "release_tag": "public-1.1.1-r1",
+  "release_tag": "public-1.1.2-r1",
   "schema_version": 1
 }
