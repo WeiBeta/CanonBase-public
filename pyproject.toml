@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "canonbase"
-version = "1.0.0"
+version = "1.1.0"
 description = "大罗洞观（CanonBase）— Agent-native private knowledge base & causal insight MCP engine"
 readme = "README.md"
 license = "AGPL-3.0-only"

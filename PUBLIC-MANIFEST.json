@@ -1,5 +1,5 @@
 {
-  "file_count": 85,
+  "file_count": 94,
   "files": [
     {
       "bytes": 17,
@@ -27,14 +27,14 @@
       "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
     },
     {
-      "bytes": 7431,
+      "bytes": 8179,
       "path": "README.md",
-      "sha256": "aa65a2371ea5e9764cd21311682f6e633f3866c8350fe588f3aaa0be8e7969d6"
+      "sha256": "1a5e86faf36cae0a73bb8f830e196474a7bb884a277b025efc3d6ba2bc2098f0"
     },
     {
-      "bytes": 7712,
+      "bytes": 8391,
       "path": "README.zh-CN.md",
-      "sha256": "fffd15d66371138a59271118e9a767c7f388930f411ff600ac86b59ebb898478"
+      "sha256": "7b2e14e5f4976c2f6aaf5adc9ebb2614b31d85f5475f408a9c50a0e793632bd8"
     },
     {
       "bytes": 170198,
@@ -97,6 +97,11 @@
       "sha256": "6b7d754fe76bfdc14a6cf9090c06d14d33d088551eac033799c09112629ab7d2"
     },
     {
+      "bytes": 1826,
+      "path": "configs/deploy/home-tunnel/sync-to-cloud.ps1",
+      "sha256": "bab30e5f3ed1bc963531d6904c68dc8f6ea3f30c6d924acf0d943293f2de31ba"
+    },
+    {
       "bytes": 2187,
       "path": "configs/deploy/install-local-elevated.ps1",
       "sha256": "b174c4015ffe453361050a34144cb3f2409554edeee02b113c5e3c0f2781f7df"
@@ -120,6 +125,11 @@
       "bytes": 7875,
       "path": "configs/deploy/vps-relay/setup-vps-relay.sh",
       "sha256": "32edd83d0ee787c9eba5f6bbbb66cc1cd0eddbb2d47d3f191d0f7d35011b4f8b"
+    },
+    {
+      "bytes": 5162,
+      "path": "configs/deploy/vps-relay/setup-vps-replica.sh",
+      "sha256": "f681e354d32f860d56a8e9551129bf11b1fd108bf628dcae37c57ffc67d9a712"
     },
     {
       "bytes": 0,
@@ -167,14 +177,14 @@
       "sha256": "5ed4c83c97f93d4d59fa4909ad426b6b519a6e992940eafccd2b7ce1e594ee8e"
     },
     {
-      "bytes": 1221,
+      "bytes": 1825,
       "path": "configs/policies/demo-roles.yaml",
-      "sha256": "63d8cb9c6dccccaf82b31b741705f6b840d6c1c03020f1720915ed0f6cd66e3d"
+      "sha256": "6103e2a6c7b8b8d7d3c1431691314aeffabde6eaaf9489c8a031f07af3ee3cf1"
     },
     {
-      "bytes": 785,
+      "bytes": 1417,
       "path": "configs/policies/tokens.example.yaml",
-      "sha256": "aa3f6cf6cd487ebb1cf7b6f64e8f5c7fd50b18ed465fae357d395dbbfc9fef84"
+      "sha256": "b8c311dec8234fe61cf9e3208f0c4656f3ec7e7144669cc424935b7ae31b211d"
     },
     {
       "bytes": 0,
@@ -192,9 +202,9 @@
       "sha256": "ca754653d95743c9230d7cebcada5c98272a7ba030eb40bc7c8363eb75238be5"
     },
     {
-      "bytes": 4472,
+      "bytes": 6860,
       "path": "docs/DEPLOY-RELAY.md",
-      "sha256": "1f607df4903202f29df2735100a79cadb36213645cdffbc83d93b62042844deb"
+      "sha256": "25f16b5d8bbdef56ca1c0254f4648d7975642341c6dfb50237b9eaf689f3d2b0"
     },
     {
       "bytes": 3325,
@@ -219,7 +229,7 @@
     {
       "bytes": 1118,
       "path": "pyproject.toml",
-      "sha256": "4da9a636cf5336a88534488488221ffc15945fd2dfe52fef06085e576e2bd74e"
+      "sha256": "8fbd28097a17d77028fe0842e6f313a34616e23ecd33db12bcb3fbf781bf5667"
     },
     {
       "bytes": 293,
@@ -227,9 +237,9 @@
       "sha256": "cf414a5c568e76f68df7f670979f75e91e9821d86d35f52af3b8795131a29a90"
     },
     {
-      "bytes": 10702,
+      "bytes": 23640,
       "path": "src/canonbase/cli.py",
-      "sha256": "34f0e4dd440533349af2ea91de9137b57a7f8f9186d602f54771a0e9f3a40f14"
+      "sha256": "309c13e086e0212fbb1e6e55c5d1d6b99f353797ae9e193b9ba6def1692554a7"
     },
     {
       "bytes": 0,
@@ -267,9 +277,9 @@
       "sha256": "e6de594f03ccfcad4ca470078336ba168ed4cb36914251256197e75132c357d4"
     },
     {
-      "bytes": 3945,
+      "bytes": 4951,
       "path": "src/canonbase/core/config.py",
-      "sha256": "96bc1edbe5621828387f8bf567f96285253374cdc48e85301bcd1d1e2ef9f671"
+      "sha256": "cd75fab4f0ef22c1ac664e434333b0a11c6d6a835c8b847e0af1fe4f1bfad2ff"
     },
     {
       "bytes": 7209,
@@ -282,9 +292,9 @@
       "sha256": "deab206d49712296aa6fde4e381550e60a0a5d2bf08203be229e3d56e5cc364d"
     },
     {
-      "bytes": 5634,
+      "bytes": 5699,
       "path": "src/canonbase/core/redaction.py",
-      "sha256": "1d2209a750e76baeaa11393e2d89b7083bc3597bf987b5f795a3616493d96ac6"
+      "sha256": "022b16aa97702566210b1fc5f8db701fe613c50999cb6ee078ce90936e06e4ff"
     },
     {
       "bytes": 4443,
@@ -297,9 +307,9 @@
       "sha256": "df1fb308e27d4bf3ca65f1981cbc5d38cb21d9215383b3692f03813051210af6"
     },
     {
-      "bytes": 26554,
+      "bytes": 27615,
       "path": "src/canonbase/core/service.py",
-      "sha256": "6bc9cd47f19334e6cb2687d0086fcf4cc8e20c87746a51343d03ba38e685418b"
+      "sha256": "3add739bc80389ac45115a1faaf420e40b86078c70c90dc07a65b12da4c9cb62"
     },
     {
       "bytes": 49,
@@ -312,9 +322,14 @@
       "sha256": "00b774dfe5fc23c60c84d8d05beaea49ca82b22034a78bfba29462407aa95377"
     },
     {
-      "bytes": 49839,
+      "bytes": 50764,
       "path": "src/canonbase/core/storage/sqlite_repo.py",
-      "sha256": "c3771123e5141b97295a1409dfc4a542c2c15c3577b620f4ec327a23d000c84e"
+      "sha256": "20c3e74f58f0209fdf849b91c38e546c2a31ed85cbdf3137b22287d76134f653"
+    },
+    {
+      "bytes": 39614,
+      "path": "src/canonbase/core/sync.py",
+      "sha256": "8eb13fc29c5a2ac4b2e80668135cef49b888983e2c57452e5e3367d0aa7d4039"
     },
     {
       "bytes": 0,
@@ -342,14 +357,24 @@
       "sha256": "76cb3eb3749fbb8b254d947543f487869189016beb13f8960cc58d326426cb3c"
     },
     {
-      "bytes": 4924,
+      "bytes": 8371,
       "path": "src/canonbase/mcp/auth.py",
-      "sha256": "3fa2d702b2fb75ffc8461acc96c24e79d69fa3895828ec24351b77a99e0a5e3e"
+      "sha256": "42f28c7adcd9f2cd5045d5774d2431340e516b1a4a5723ea19bdd446df2f8d90"
     },
     {
-      "bytes": 28996,
+      "bytes": 6851,
+      "path": "src/canonbase/mcp/bundle.py",
+      "sha256": "7a837faffe1cea604ca852ed33082242f5f3b0d94dced4f1c2abbcaa75548405"
+    },
+    {
+      "bytes": 16360,
+      "path": "src/canonbase/mcp/compat.py",
+      "sha256": "a2c27d8d8d3df3b08da74b65e962f3754f49e083f81d64a078f74cef0490a425"
+    },
+    {
+      "bytes": 39185,
       "path": "src/canonbase/mcp/server.py",
-      "sha256": "4fd6a2975e1a7f393ae71d0e0f285223c00beaf734f99029b062a79b0107f9e1"
+      "sha256": "b8147ddd27e8b90f37f2e3d576c21403d300a0f0213766673e3f4e0169411be4"
     },
     {
       "bytes": 10735,
@@ -402,6 +427,11 @@
       "sha256": "987cbb7610312ca5665c97ff342cfe02643c4c11e49d8d6e66d663b2865afa64"
     },
     {
+      "bytes": 37328,
+      "path": "tests/test_m5_sync_and_compat.py",
+      "sha256": "f5d892d7141a8283865c6d7e098d3bf0eb9793219602b884bb42cc92af94cd59"
+    },
+    {
       "bytes": 10673,
       "path": "tests/test_mcp_concurrency.py",
       "sha256": "3e09da410be9a51bc7b9d50e2a5eb2b26769367e84898f54a1ceff8c687b4531"
@@ -422,13 +452,28 @@
       "sha256": "18d41c5a019661f0f71366a809351cbd9cea09734c2a56fc6bd292bbbda4da4a"
     },
     {
+      "bytes": 28669,
+      "path": "tools/windows-bridge/CanonBaseBridge.cs",
+      "sha256": "6de04242c6e975bb01ddb5b0a27d06bf14503f61247bbef9a7614599e2c6b85f"
+    },
+    {
+      "bytes": 1465,
+      "path": "tools/windows-bridge/README.md",
+      "sha256": "02bda7460f568348757b30f93faef09dcedfe4c68177afe4a8179382f06f2bce"
+    },
+    {
+      "bytes": 1465,
+      "path": "tools/windows-bridge/build-bridge.ps1",
+      "sha256": "31acf897a92ad264de0b4325b6c58fc64fc5e2e90e4e3999ff0492aa4ab20ed9"
+    },
+    {
       "bytes": 309213,
       "path": "uv.lock",
-      "sha256": "ec00859a1d2b27a54816f1096060531eaecc8c58f9756fcbc3df87fa9483452b"
+      "sha256": "81a9b3a76d66afde0d14633a9438b3d3985c034ca936f3447d649507fdad4960"
     }
   ],
   "license": "AGPL-3.0-only",
   "project": "CanonBase-public",
-  "release_tag": "public-1.0.0-r2",
+  "release_tag": "public-1.1.0-r1",
   "schema_version": 1
 }

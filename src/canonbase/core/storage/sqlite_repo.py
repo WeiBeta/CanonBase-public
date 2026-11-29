@@ -37,14 +37,32 @@ def sha256_text(text: str) -> str:
 class SQLiteCanonRepository:
     """基于单文件 SQLite WAL 的 CanonRepository 实现。"""
 
-    def __init__(self, db_path: str | Path) -> None:
+    def __init__(self, db_path: str | Path, *, read_only: bool = False) -> None:
         self.db_path = Path(db_path)
+        self.read_only = read_only
         self._lock = threading.RLock()
         self._conn: sqlite3.Connection | None = None
 
     def _connect(self) -> sqlite3.Connection:
         if self._conn is not None:
             return self._conn
+        if self.read_only and str(self.db_path) != ":memory:":
+            uri = f"file:{self.db_path.resolve().as_posix()}?mode=ro"
+            conn = sqlite3.connect(
+                uri,
+                uri=True,
+                timeout=5.0,
+                check_same_thread=False,
+                isolation_level=None,
+            )
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA query_only = ON;")
+            conn.execute("PRAGMA foreign_keys = ON;")
+            conn.execute("PRAGMA busy_timeout = 5000;")
+            conn.execute("PRAGMA temp_store = MEMORY;")
+            self._conn = conn
+            return conn
+
         if str(self.db_path) != ":memory:":
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(
@@ -69,6 +87,10 @@ class SQLiteCanonRepository:
             return self._connect()
 
     def initialize(self) -> None:
+        if self.read_only:
+            with self._lock:
+                self._connect()
+            return
         with self._lock:
             conn = self._connect()
             ddl = resources.files("canonbase.core.storage").joinpath("schema_core.sql").read_text(
@@ -84,6 +106,8 @@ class SQLiteCanonRepository:
 
     def execute_plugin_schema(self, ddl_sql: str) -> None:
         """执行项目扩展领域表 DDL（同库双层 Schema）。"""
+        if self.read_only:
+            return
         with self._lock:
             conn = self._connect()
             conn.executescript(ddl_sql)
@@ -91,10 +115,11 @@ class SQLiteCanonRepository:
     def close(self) -> None:
         with self._lock:
             if self._conn is not None:
-                try:
-                    self._conn.execute("PRAGMA wal_checkpoint(PASSIVE);")
-                except sqlite3.Error:
-                    pass
+                if not self.read_only:
+                    try:
+                        self._conn.execute("PRAGMA wal_checkpoint(PASSIVE);")
+                    except sqlite3.Error:
+                        pass
                 self._conn.close()
                 self._conn = None
 

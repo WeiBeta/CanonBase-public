@@ -10,6 +10,26 @@ roles:
     max_assemble_chars: 80000
     rate_limit_per_min: 180
 
+  - role: executive_readonly
+    description: 管理员远端只读视角：完整穿透全部文档与行内密级块，零写工具暴露（适用于云端 24x7 副本与远程只读客户端）
+    allowed_tools:
+      - get_index_brief
+      - search_knowledge
+      - get_section
+      - assemble_document
+      - query_params
+      - get_decisions
+      - trace_impact
+      - list_assets
+      - get_asset_mirror
+      - lint_outgoing_draft
+      - list_handoff
+      - submit_handoff
+    writable_zones: []
+    can_view_superseded: true
+    max_assemble_chars: 80000
+    rate_limit_per_min: 180
+
   - role: staff_ops
     description: 内部运维与写作岗位：只读公开章与内部 SOP，自动剥离管理层行内块与高密 STUB，开放出稿 Linter
     allowed_tools:

@@ -1,10 +1,13 @@
 """CanonBase 单常驻 FastMCP（Streamable HTTP）多项目网关。
 
-核心纵深防线：
-1. 路径路由隔离：每项目独立挂载 `/mcp/{project_id}`；
-2. HTTP 层前置拦截：Token 校验 + `project_id` 防串库硬绑定（401 / 403 / 429）；
-3. FastMCP Middleware 动态过滤 `tools/list` 与拦截 `tools/call`，确保只读角色协议层零写工具暴露；
-4. 附带 `/health` 健康检查与 `/assets/{project_id}/{asset_id}/download` 角色受控只读资产下载。
+核心纵深防线与跨端协议层：
+1. 路径路由隔离：每项目独立挂载 `/mcp/{project_id}` 与可选免 OAuth 只读 `/mcp/{project_id}/cap/{secret}`；
+2. HTTP 层前置门禁：Bearer Token / Capability URL 鉴权、`project_id` 防串库硬绑定、Origin 白名单、
+   OPTIONS(204)/GET+DELETE(405) 规范、Accept 头自动补全、远端写阻断与 `replica_ro` 物理降级；
+3. FastMCP Middleware：动态按角色裁剪工具列表、净化 JSON Schema（兼容 Gemini App PC）、
+   剥离列表返回值的 `structuredContent` 并记录脱敏审计日志；
+4. 内部同步面：`/internal/sync/{project_id}/*`（四元组握手、增量热推零停机切库、离线提案回收、
+   热备拉取与默认锁闭的 Phase 2 升主预埋接口）。
 """
 
 from __future__ import annotations
@@ -19,14 +22,14 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.dependencies import get_http_headers
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from fastmcp.tools import Tool
-from mcp.types import TextContent
+from mcp.types import TextContent, ToolAnnotations
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
@@ -45,7 +48,15 @@ from canonbase.core.models import (
 from canonbase.core.redaction import role_has_access
 from canonbase.core.service import ProjectRuntime
 from canonbase.core.storage.sqlite_repo import SQLiteCanonRepository
-from canonbase.mcp.auth import TokenAuthenticator
+from canonbase.core.sync import ReplicaSyncManager, resolve_replica_startup_paths
+from canonbase.mcp.auth import TokenAuthenticator, downgrade_actor_for_replica
+from canonbase.mcp.compat import (
+    DEFAULT_ALLOWED_ORIGINS,
+    MCPCompatAndAuthGateASGI,
+    enforce_remote_read_only,
+    get_preauth_actor,
+    sanitize_tool_schema_for_gemini,
+)
 
 _CURRENT_ACTOR: ContextVar[ActorContext | None] = ContextVar("canonbase_current_actor", default=None)
 
@@ -98,7 +109,7 @@ def _write_sanitized_audit(
     elapsed_ms: int,
     error_code: str | None = None,
 ) -> None:
-    """记录脱敏工具审计日志（严禁写入明文 Token 或业务正文）。"""
+    """记录脱敏工具审计日志（严禁写入明文 Token、Capability 密钥或业务正文）。"""
     record: dict[str, Any] = {
         "ts": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "project_id": project_id,
@@ -121,8 +132,18 @@ def _write_sanitized_audit(
             pass
 
 
+def _is_tool_read_only(tool: Tool) -> bool:
+    ann = getattr(tool, "annotations", None)
+    if ann is None:
+        return True
+    ro = getattr(ann, "read_only_hint", None)
+    if ro is None:
+        ro = getattr(ann, "readOnlyHint", None)
+    return ro is not False
+
+
 class RBACToolMiddleware(Middleware):
-    """FastMCP 协议层中间件：动态按角色裁剪工具列表、校验工具调用权限并记录脱敏审计日志。"""
+    """FastMCP 协议层中间件：按角色裁剪工具、净化 Schema、兼容列表输出并记录脱敏审计日志。"""
 
     def __init__(
         self,
@@ -130,18 +151,30 @@ class RBACToolMiddleware(Middleware):
         authenticator: TokenAuthenticator,
         *,
         audit_log_path: Path | None = None,
+        get_node_mode: Callable[[], Literal["primary", "replica_ro"]] | None = None,
+        enable_offline_proposals: bool = True,
     ) -> None:
         self.project_id = project_id
         self.authenticator = authenticator
         self.audit_log_path = audit_log_path
+        self._get_node_mode = get_node_mode or (lambda: "primary")
+        self.enable_offline_proposals = enable_offline_proposals
 
     def _resolve_actor(self) -> ActorContext:
+        preauth = get_preauth_actor()
+        if preauth is not None:
+            return preauth
         headers = get_http_headers(include={"authorization"})
         auth_val = headers.get("authorization")
-        # HTTPBearerGateASGI 已对该请求计入令牌桶，此处仅解析角色上下文避免重复扣减
-        return self.authenticator.authenticate(
+        # HTTP 门禁已计入令牌桶，此处仅解析上下文避免重复扣减
+        actor = self.authenticator.authenticate(
             auth_val, project_id=self.project_id, consume_rate_limit=False
         )
+        if self._get_node_mode() == "replica_ro":
+            actor = downgrade_actor_for_replica(
+                actor, allow_offline_submit_handoff=self.enable_offline_proposals
+            )
+        return actor
 
     async def on_list_tools(
         self, context: MiddlewareContext[Any], call_next: CallNext[Any, Sequence[Tool]]
@@ -151,9 +184,20 @@ class RBACToolMiddleware(Middleware):
         except CanonBaseError as exc:
             raise _wrap_tool_error(exc) from exc
         tools = await call_next(context)
-        if "*" in actor.allowed_tools:
-            return list(tools)
-        return [t for t in tools if t.name in actor.allowed_tools]
+        is_replica = self._get_node_mode() == "replica_ro"
+
+        filtered: list[Tool] = []
+        for t in tools:
+            if "*" not in actor.allowed_tools and t.name not in actor.allowed_tools:
+                continue
+            if is_replica and not _is_tool_read_only(t):
+                if not (t.name == "submit_handoff" and self.enable_offline_proposals):
+                    continue
+            clean_params = sanitize_tool_schema_for_gemini(t.parameters)
+            filtered.append(
+                t.model_copy(update={"parameters": clean_params, "output_schema": None})
+            )
+        return filtered
 
     async def on_call_tool(
         self, context: MiddlewareContext[Any], call_next: CallNext[Any, Any]
@@ -183,6 +227,25 @@ class RBACToolMiddleware(Middleware):
             # CB-07：空列表工具结果在 FastMCP 中默认产出 0 个 content block，补显式 "[]" 文本块防客户端空白误判
             if hasattr(res, "content") and isinstance(res.content, list) and len(res.content) == 0:
                 res.content = [TextContent(type="text", text="[]")]
+            # Gemini App / 严格 MCP 客户端兼容：数组型返回结果一律省略 structuredContent，仅保留纯对象 dict
+            if hasattr(res, "structured_content") and res.structured_content is not None:
+                is_wrapped_list = bool(
+                    isinstance(getattr(res, "meta", None), dict)
+                    and res.meta.get("fastmcp", {}).get("wrap_result")
+                )
+                first_text = (
+                    res.content[0].text.lstrip()
+                    if (
+                        hasattr(res, "content")
+                        and isinstance(res.content, list)
+                        and res.content
+                        and hasattr(res.content[0], "text")
+                        and isinstance(res.content[0].text, str)
+                    )
+                    else ""
+                )
+                if isinstance(res.structured_content, list) or is_wrapped_list or first_text.startswith("["):
+                    res.structured_content = None
             _write_sanitized_audit(
                 self.audit_log_path,
                 project_id=self.project_id,
@@ -209,70 +272,6 @@ class RBACToolMiddleware(Middleware):
             _CURRENT_ACTOR.reset(token)
 
 
-def _is_remote_relay_request(headers: dict[str, str], client_host: str | None) -> bool:
-    """判断请求是否经由远端中继隧道进入（VPS 反代注入头或非回环来源）。"""
-    ingress = headers.get("x-canonbase-ingress", "").strip().lower()
-    if ingress == "remote-relay":
-        return True
-    if client_host and client_host not in ("127.0.0.1", "::1", "localhost", "testclient"):
-        return True
-    return False
-
-
-def _enforce_remote_read_only(
-    actor: ActorContext,
-    *,
-    headers: dict[str, str],
-    client_host: str | None,
-    block_remote_admin: bool,
-) -> None:
-    """当启用远端只读隔离时，禁止任何具备写权限的角色通过中继隧道访问。"""
-    if not block_remote_admin:
-        return
-    if _is_remote_relay_request(headers, client_host) and actor.writable_zones:
-        raise CanonBaseError(
-            "REMOTE_WRITE_FORBIDDEN",
-            f"角色 '{actor.role}' 拥有写权限，禁止通过远端中继接入（仅限本机 127.0.0.1 使用）",
-            status_code=403,
-        )
-
-
-class HTTPBearerGateASGI:
-    """挂载在每个 `/mcp/{project_id}` 前的纯 ASGI 门禁，返回精确 401/403/429 HTTP 状态码。"""
-
-    def __init__(
-        self,
-        app: ASGIApp,
-        *,
-        project_id: str,
-        authenticator: TokenAuthenticator,
-        block_remote_admin: bool = True,
-    ) -> None:
-        self.app = app
-        self.project_id = project_id
-        self.authenticator = authenticator
-        self.block_remote_admin = block_remote_admin
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http":
-            headers = {k.decode("latin1").lower(): v.decode("latin1") for k, v in scope.get("headers", [])}
-            client = scope.get("client")
-            client_host = str(client[0]) if client else None
-            try:
-                actor = self.authenticator.authenticate(headers.get("authorization"), project_id=self.project_id)
-                _enforce_remote_read_only(
-                    actor,
-                    headers=headers,
-                    client_host=client_host,
-                    block_remote_admin=self.block_remote_admin,
-                )
-            except CanonBaseError as exc:
-                resp = JSONResponse(exc.to_dict(), status_code=exc.status_code)
-                await resp(scope, receive, send)
-                return
-        await self.app(scope, receive, send)
-
-
 class MCPPathSlashNormalizeASGI:
     """消除 Starlette Mount 对无尾斜杠 `/mcp/{pid}` 发出 307 重定向导致的客户端 POST/鉴权头丢失问题。"""
 
@@ -290,13 +289,39 @@ class MCPPathSlashNormalizeASGI:
         await self.app(scope, receive, send)
 
 
+def _ro_ann(title: str) -> ToolAnnotations:
+    return ToolAnnotations(
+        title=title,
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    )
+
+
+def _rw_ann(title: str, *, destructive: bool = False, idempotent: bool = True) -> ToolAnnotations:
+    return ToolAnnotations(
+        title=title,
+        readOnlyHint=False,
+        destructiveHint=destructive,
+        idempotentHint=idempotent,
+        openWorldHint=False,
+    )
+
+
 def build_project_mcp(
     runtime: ProjectRuntime,
     authenticator: TokenAuthenticator,
     *,
     audit_log_path: Path | None = None,
+    sync_manager: ReplicaSyncManager | None = None,
+    get_node_mode: Callable[[], Literal["primary", "replica_ro"]] | None = None,
+    enable_offline_proposals: bool = True,
 ) -> FastMCP:
-    """为单个知识库项目构建独立 FastMCP 实例并注册全套内核工具。"""
+    """为单个知识库项目构建独立 FastMCP 实例并注册全套带注解内核工具。"""
+    node_mode_fn = get_node_mode or (
+        (lambda: sync_manager.node_mode) if sync_manager is not None else (lambda: "primary")
+    )
     mcp = FastMCP(
         name=f"canonbase-{runtime.config.project_id}",
         instructions=f"大罗洞观（CanonBase）项目网关：{runtime.config.display_name}",
@@ -305,23 +330,33 @@ def build_project_mcp(
                 runtime.config.project_id,
                 authenticator,
                 audit_log_path=audit_log_path,
+                get_node_mode=node_mode_fn,
+                enable_offline_proposals=enable_offline_proposals,
             )
         ],
     )
 
-    def register_tool(name: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    def register_tool(
+        name: str,
+        *,
+        annotations: ToolAnnotations,
+    ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         def _decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
-            return mcp.tool(name=name)(_guard_canon_errors(fn))
+            return mcp.tool(
+                name=name,
+                output_schema=None,
+                annotations=annotations,
+            )(_guard_canon_errors(fn))
 
         return _decorator
 
-    @register_tool("get_index_brief")
+    @register_tool("get_index_brief", annotations=_ro_ann("Get Index Brief"))
     def get_index_brief(max_chars: int | None = None) -> dict[str, Any]:
         """获取按角色脱敏裁剪且受字符硬预算约束的全局热启动导读目录。"""
         actor = _require_actor()
         return runtime.get_index_brief(actor, max_chars=max_chars)
 
-    @register_tool("search_knowledge")
+    @register_tool("search_knowledge", annotations=_ro_ann("Search Knowledge"))
     def search_knowledge(
         query: str,
         scope: str = "all",
@@ -335,19 +370,19 @@ def build_project_mcp(
         )
         return [h.model_dump() for h in hits]
 
-    @register_tool("get_section")
+    @register_tool("get_section", annotations=_ro_ann("Get Section"))
     def get_section(section_id: str) -> dict[str, Any]:
         """读取单个章节正文（自动剥离无权行内密级块；无权章节返回防脑补 STUB 占位）。"""
         actor = _require_actor()
         return runtime.get_section(actor, section_id)
 
-    @register_tool("assemble_document")
+    @register_tool("assemble_document", annotations=_ro_ann("Assemble Document"))
     def assemble_document(doc_id: str, include_stubs: bool = True) -> dict[str, Any]:
         """按角色整篇拼装文档正文，保持长文上下文连贯并执行防爆窗字符保护。"""
         actor = _require_actor()
         return runtime.assemble_document(actor, doc_id, include_stubs=include_stubs)
 
-    @register_tool("query_params")
+    @register_tool("query_params", annotations=_ro_ann("Query Parameters"))
     def query_params(
         category: str | None = None,
         key_prefix: str | None = None,
@@ -367,7 +402,7 @@ def build_project_mcp(
         )
         return [p.model_dump() for p in rows]
 
-    @register_tool("get_decisions")
+    @register_tool("get_decisions", annotations=_ro_ann("Get Decisions"))
     def get_decisions(
         target_ref: str | None = None,
         decision_type: str | None = None,
@@ -380,7 +415,7 @@ def build_project_mcp(
         )
         return [d.model_dump() for d in rows]
 
-    @register_tool("trace_impact")
+    @register_tool("trace_impact", annotations=_ro_ann("Trace Causal Impact"))
     def trace_impact(
         node_kind: str,
         node_id: str,
@@ -393,25 +428,25 @@ def build_project_mcp(
             actor, node_kind=node_kind, node_id=node_id, direction=direction, depth=depth
         )
 
-    @register_tool("list_assets")
+    @register_tool("list_assets", annotations=_ro_ann("List Assets"))
     def list_assets(category: str | None = None) -> list[dict[str, Any]]:
         """列出当前角色可见的成品文件资产指针（含 SHA-256、冻结态与受控下载链接）。"""
         actor = _require_actor()
         return runtime.list_assets(actor, category=category)
 
-    @register_tool("get_asset_mirror")
+    @register_tool("get_asset_mirror", annotations=_ro_ann("Get Asset Mirror"))
     def get_asset_mirror(asset_id: str, max_chars: int = 20000, offset: int = 0) -> dict[str, Any]:
         """读取已登记成品文件的纯文本只读镜像（支持 offset 分页通读全文）。"""
         actor = _require_actor()
         return runtime.get_asset_mirror(actor, asset_id, max_chars=max_chars, offset=offset)
 
-    @register_tool("lint_outgoing_draft")
+    @register_tool("lint_outgoing_draft", annotations=_ro_ann("Lint Outgoing Draft"))
     def lint_outgoing_draft(text: str, audience: str = "public") -> dict[str, Any]:
-        """无副作用出稿硬检：扫描 20 类内部泄密词、法务违禁词、{{ }} 批注与未定稿占位符。"""
+        """无副作用出稿硬检：扫描内部泄密词、法务违禁词、{{ }} 批注与未定稿占位符。"""
         actor = _require_actor()
         return runtime.lint_outgoing_draft(actor, text=text, audience=audience).model_dump()
 
-    @register_tool("patch_section")
+    @register_tool("patch_section", annotations=_rw_ann("Patch Section"))
     async def patch_section(
         section_id: str,
         expected_revision: int,
@@ -435,7 +470,7 @@ def build_project_mcp(
         res = await runtime.patch_section(actor, req)
         return res.model_dump()
 
-    @register_tool("upsert_param")
+    @register_tool("upsert_param", annotations=_rw_ann("Upsert Parameter"))
     async def upsert_param(
         param_key: str,
         category: str,
@@ -479,7 +514,7 @@ def build_project_mcp(
             reason=reason,
         )
 
-    @register_tool("record_decision")
+    @register_tool("record_decision", annotations=_rw_ann("Record Decision"))
     async def record_decision(
         decision_id: str,
         decision_type: str,
@@ -514,7 +549,7 @@ def build_project_mcp(
             actor, dec, idempotency_key=idempotency_key, reason=reason
         )
 
-    @register_tool("link_edge")
+    @register_tool("link_edge", annotations=_rw_ann("Link Causal Edge"))
     async def link_edge(
         from_kind: str,
         from_id: str,
@@ -534,7 +569,7 @@ def build_project_mcp(
         )
         return await runtime.link_edge(actor, edge, action=action)
 
-    @register_tool("submit_handoff")
+    @register_tool("submit_handoff", annotations=_rw_ann("Submit Handoff Proposal", idempotent=False))
     async def submit_handoff(
         kind: str,
         to_role: str,
@@ -543,8 +578,25 @@ def build_project_mcp(
         payload: dict[str, Any] | None = None,
         zone: str = "C",
     ) -> dict[str, Any]:
-        """提交跨 Harness 工单或待审批变更提案（change_proposal）。"""
+        """提交跨 Harness 工单或待审批变更提案（只读副本上自动落入独立离线提案队列等待主节点回收）。"""
         actor = _require_actor()
+        if node_mode_fn() == "replica_ro":
+            if not enable_offline_proposals or sync_manager is None:
+                raise CanonBaseError("REPLICA_READ_ONLY", "当前只读副本未启用离线提案收件箱", status_code=403)
+            inbox = sync_manager.get_inbox(runtime.config.project_id)
+            if inbox is None:
+                raise CanonBaseError("REPLICA_READ_ONLY", "离线提案收件箱不可用", status_code=403)
+            rec = inbox.enqueue(
+                project_id=runtime.config.project_id,
+                actor=actor,
+                kind=kind,
+                to_role=to_role,
+                title=title,
+                body_md=body_md,
+                payload=payload,
+                zone=zone,
+            )
+            return {**rec.model_dump(), "storage": "remote_inbox", "sync_state": "pending_sync"}
         rec = await runtime.submit_handoff(
             actor,
             kind=kind,
@@ -556,7 +608,7 @@ def build_project_mcp(
         )
         return rec.model_dump()
 
-    @register_tool("list_handoff")
+    @register_tool("list_handoff", annotations=_ro_ann("List Handoff Tickets"))
     def list_handoff(
         to_role: str | None = None,
         kind: str | None = None,
@@ -568,14 +620,14 @@ def build_project_mcp(
         rows = runtime.list_handoffs(actor, to_role=to_role, kind=kind, status=status, limit=limit)
         return [r.model_dump() for r in rows]
 
-    @register_tool("approve_proposal")
+    @register_tool("approve_proposal", annotations=_rw_ann("Approve Proposal"))
     async def approve_proposal(
         item_id: str,
         decision: str,
         idempotency_key: str,
         note: str = "",
     ) -> dict[str, Any]:
-        """显式审批或结单工单/提案：decision 支持 approve_and_apply（自动合入 Patch）、mark_resolved（人工改库后闭环）或 reject。"""
+        """显式审批或结单工单/提案：decision 支持 approve_and_apply、mark_resolved 或 reject。"""
         actor = _require_actor()
         return await runtime.approve_proposal(
             actor,
@@ -585,7 +637,7 @@ def build_project_mcp(
             note=note,
         )
 
-    @register_tool("rollback_revision")
+    @register_tool("rollback_revision", annotations=_rw_ann("Rollback Section Revision", destructive=True))
     async def rollback_revision(
         section_id: str,
         to_rev_id: int,
@@ -616,19 +668,51 @@ def create_gateway_app(
     *,
     runtimes: dict[str, ProjectRuntime] | None = None,
     web_dist_root: Path | None = None,
+    replica_root: Path | None = None,
     audit_log_path: Path | None = None,
     block_remote_admin: bool = True,
 ) -> Starlette:
-    """构建单常驻多项目 FastMCP Streamable HTTP ASGI 网关应用。"""
+    """构建单常驻多项目 FastMCP Streamable HTTP ASGI 网关应用（支持 primary 与 replica_ro 双模）。"""
     authenticator = TokenAuthenticator(gateway_config)
     web_root = (web_dist_root or Path("dist/web")).resolve()
+    rep_root = (replica_root or Path("data/replicas")).resolve()
+    is_replica = gateway_config.node_mode == "replica_ro"
+
     proj_runtimes: dict[str, ProjectRuntime] = {}
     if runtimes is not None:
         proj_runtimes.update(runtimes)
     else:
         for pid, pcfg in gateway_config.projects.items():
-            repo = SQLiteCanonRepository(pcfg.db_path)
+            if is_replica:
+                db_path, synced_assets = resolve_replica_startup_paths(pid, pcfg.db_path, rep_root)
+                if synced_assets:
+                    pcfg = pcfg.model_copy(update={"asset_roots": synced_assets})
+                repo = SQLiteCanonRepository(db_path, read_only=True)
+            else:
+                repo = SQLiteCanonRepository(pcfg.db_path, read_only=False)
             proj_runtimes[pid] = ProjectRuntime(pcfg, repo)
+
+    sync_manager = ReplicaSyncManager(
+        node_id=gateway_config.node_id,
+        node_mode=gateway_config.node_mode,
+        runtimes=proj_runtimes,
+        replica_root=rep_root,
+        web_dist_root=web_root,
+        sync_token_sha256=gateway_config.sync_token_sha256,
+        allow_lease_promotion=gateway_config.allow_lease_promotion,
+        enable_offline_proposals=gateway_config.enable_offline_proposals,
+        persist_state=bool(
+            replica_root is not None
+            or gateway_config.node_mode == "replica_ro"
+            or gateway_config.sync_token_sha256
+        ),
+    )
+
+    allowed_origins = (
+        frozenset(gateway_config.allowed_origins)
+        if gateway_config.allowed_origins
+        else DEFAULT_ALLOWED_ORIGINS
+    )
 
     sub_apps: list[Any] = []
     routes: list[Any] = []
@@ -639,6 +723,9 @@ def create_gateway_app(
             {
                 "status": "ok",
                 "service": "canonbase",
+                "node_id": sync_manager.node_id,
+                "node_mode": sync_manager.node_mode,
+                "sync_enabled": bool(gateway_config.sync_token_sha256),
                 "projects": sorted(proj_runtimes.keys()),
                 "block_remote_admin": block_remote_admin,
             }
@@ -653,7 +740,7 @@ def create_gateway_app(
             actor = authenticator.authenticate(
                 request.headers.get("authorization"), project_id=project_id
             )
-            _enforce_remote_read_only(
+            enforce_remote_read_only(
                 actor,
                 headers=req_headers,
                 client_host=client_host,
@@ -691,7 +778,7 @@ def create_gateway_app(
             actor = authenticator.authenticate(
                 request.headers.get("authorization"), project_id=project_id
             )
-            _enforce_remote_read_only(
+            enforce_remote_read_only(
                 actor,
                 headers=req_headers,
                 client_host=client_host,
@@ -700,8 +787,8 @@ def create_gateway_app(
         except CanonBaseError as exc:
             return JSONResponse(exc.to_dict(), status_code=exc.status_code)
 
-        # 严格角色隔离：仅允许访问与自身角色一致的静态视图（admin / executive_full 可检阅各角色视图）
-        if actor.role not in ("admin", "executive_full") and actor.role != target_role:
+        # 严格角色隔离：仅允许访问与自身角色一致的静态视图（全域视角角色可检阅各视图）
+        if actor.role not in ("admin", "executive_full", "executive_readonly") and actor.role != target_role:
             return JSONResponse(
                 {"error": "FORBIDDEN_WEB_ROLE", "message": f"角色 {actor.role} 无权浏览 {target_role} 视图"},
                 status_code=403,
@@ -715,6 +802,88 @@ def create_gateway_app(
             return JSONResponse({"error": "WEB_FILE_NOT_FOUND"}, status_code=404)
         return FileResponse(path=str(target_file))
 
+    # ---------- 内部主从同步与 Phase 2 升主预埋控制面 ----------
+
+    async def sync_status_endpoint(request: Request) -> JSONResponse:
+        project_id = request.path_params["project_id"]
+        try:
+            sync_manager.verify_sync_token(request.headers.get("x-canonbase-sync-token"))
+            return JSONResponse(sync_manager.get_status(project_id))
+        except CanonBaseError as exc:
+            return JSONResponse(exc.to_dict(), status_code=exc.status_code)
+
+    async def sync_push_endpoint(request: Request) -> JSONResponse:
+        project_id = request.path_params["project_id"]
+        try:
+            sync_manager.verify_sync_token(request.headers.get("x-canonbase-sync-token"))
+            body = await request.body()
+            force = request.query_params.get("force", "").lower() in ("1", "true", "yes")
+            res = await sync_manager.apply_pushed_bundle(project_id, body, force=force)
+            return JSONResponse(res)
+        except CanonBaseError as exc:
+            return JSONResponse(exc.to_dict(), status_code=exc.status_code)
+
+    async def sync_proposals_endpoint(request: Request) -> JSONResponse:
+        project_id = request.path_params["project_id"]
+        try:
+            sync_manager.verify_sync_token(request.headers.get("x-canonbase-sync-token"))
+            if project_id not in proj_runtimes:
+                raise CanonBaseError("PROJECT_NOT_FOUND", f"项目未注册: {project_id}", status_code=404)
+            inbox = sync_manager.get_inbox(project_id)
+            proposals = inbox.list_pending(project_id) if inbox is not None else []
+            return JSONResponse({"project_id": project_id, "proposals": proposals})
+        except CanonBaseError as exc:
+            return JSONResponse(exc.to_dict(), status_code=exc.status_code)
+
+    async def sync_proposals_ack_endpoint(request: Request) -> JSONResponse:
+        project_id = request.path_params["project_id"]
+        try:
+            sync_manager.verify_sync_token(request.headers.get("x-canonbase-sync-token"))
+            if project_id not in proj_runtimes:
+                raise CanonBaseError("PROJECT_NOT_FOUND", f"项目未注册: {project_id}", status_code=404)
+            data = await request.json()
+            ids = (
+                list(data.get("item_ids") or data.get("proposal_ids") or [])
+                if isinstance(data, dict)
+                else []
+            )
+            inbox = sync_manager.get_inbox(project_id)
+            acked = inbox.ack_synced(project_id, ids) if inbox is not None else 0
+            return JSONResponse({"ok": True, "project_id": project_id, "acked": acked})
+        except CanonBaseError as exc:
+            return JSONResponse(exc.to_dict(), status_code=exc.status_code)
+
+    async def sync_lease_promote_endpoint(request: Request) -> JSONResponse:
+        project_id = request.path_params["project_id"]
+        try:
+            sync_manager.verify_sync_token(request.headers.get("x-canonbase-sync-token"))
+            data = await request.json()
+            res = await sync_manager.promote_lease(
+                project_id,
+                expected_old_epoch=int(data["expected_old_epoch"]),
+                new_epoch=int(data["new_epoch"]),
+                expected_head_sha256=str(data.get("expected_head_sha256", "")),
+            )
+            return JSONResponse(res)
+        except CanonBaseError as exc:
+            return JSONResponse(exc.to_dict(), status_code=exc.status_code)
+
+    async def sync_backup_endpoint(request: Request) -> Response:
+        project_id = request.path_params["project_id"]
+        try:
+            sync_manager.verify_sync_token(request.headers.get("x-canonbase-sync-token"))
+            raw_bytes, db_sha = sync_manager.export_hot_backup_bytes(project_id)
+            return Response(
+                content=raw_bytes,
+                media_type="application/octet-stream",
+                headers={
+                    "X-CanonBase-DB-SHA256": db_sha,
+                    "Content-Disposition": f'attachment; filename="{project_id}.db"',
+                },
+            )
+        except CanonBaseError as exc:
+            return JSONResponse(exc.to_dict(), status_code=exc.status_code)
+
     routes.append(Route("/health", health_endpoint, methods=["GET"]))
     routes.append(
         Route("/assets/{project_id}/{asset_id}/download", download_asset_endpoint, methods=["GET"])
@@ -722,9 +891,26 @@ def create_gateway_app(
     routes.append(
         Route("/web/{project_id}/{role}/{file_path:path}", serve_static_web_endpoint, methods=["GET"])
     )
+    routes.append(Route("/internal/sync/{project_id}/status", sync_status_endpoint, methods=["GET"]))
+    routes.append(Route("/internal/sync/{project_id}/push", sync_push_endpoint, methods=["POST"]))
+    routes.append(Route("/internal/sync/{project_id}/proposals", sync_proposals_endpoint, methods=["GET"]))
+    routes.append(
+        Route("/internal/sync/{project_id}/proposals/ack", sync_proposals_ack_endpoint, methods=["POST"])
+    )
+    routes.append(
+        Route("/internal/sync/{project_id}/lease/promote", sync_lease_promote_endpoint, methods=["POST"])
+    )
+    routes.append(Route("/internal/sync/{project_id}/backup", sync_backup_endpoint, methods=["GET"]))
 
     for pid, rt in proj_runtimes.items():
-        mcp = build_project_mcp(rt, authenticator, audit_log_path=audit_log_path)
+        mcp = build_project_mcp(
+            rt,
+            authenticator,
+            audit_log_path=audit_log_path,
+            sync_manager=sync_manager,
+            get_node_mode=lambda: sync_manager.node_mode,
+            enable_offline_proposals=gateway_config.enable_offline_proposals,
+        )
         sub_app = mcp.http_app(
             path="/",
             transport="streamable-http",
@@ -732,11 +918,15 @@ def create_gateway_app(
             json_response=True,
         )
         sub_apps.append(sub_app)
-        gated_app = HTTPBearerGateASGI(
+        gated_app = MCPCompatAndAuthGateASGI(
             sub_app,
             project_id=pid,
             authenticator=authenticator,
+            node_mode=gateway_config.node_mode,
+            get_node_mode=lambda: sync_manager.node_mode,
             block_remote_admin=block_remote_admin,
+            enable_offline_proposals=gateway_config.enable_offline_proposals,
+            allowed_origins=allowed_origins,
         )
         routes.append(Mount(f"/mcp/{pid}", app=gated_app))
 
@@ -754,5 +944,6 @@ def create_gateway_app(
 
     app = Starlette(routes=routes, lifespan=lifespan)
     app.state.runtimes = proj_runtimes
+    app.state.sync_manager = sync_manager
     app.add_middleware(MCPPathSlashNormalizeASGI, project_ids=set(proj_runtimes.keys()))
     return app

@@ -30,6 +30,8 @@ Team knowledge bases rot fast in loose Markdown folders, spreadsheets, and PDFs.
 | Soft linter warnings that still ship forbidden wording | Declarative YAML hard-block Linter enforced on write and via `lint_outgoing_draft` (`blocker_count > 0` hard-fails) |
 | Parallel Agents overwriting each other silently | Per-project async write lock, `expected_revision` optimistic lock, `idempotency_key` deduplication, unique-anchor `patch_section`, keyframe snapshots, and `rollback_revision` |
 | Exposing admin write endpoints when serving remote staff | Default-ON `block_remote_admin=true` (`403 REMOTE_WRITE_FORBIDDEN` over `X-CanonBase-Ingress: remote-relay` or non-loopback IPs) + WireGuard `/32` & `frp` TLS relay scripts |
+| Primary desktop not online 24/7 for remote readers | Dual-mode `--node-mode replica_ro` cloud replica with quad-tuple `(write_epoch, rev_id, head_sha256, lease_holder)` handshake, zero-downtime `swap_repository()`, and offline `submit_handoff` inbox auto-sync |
+| Non-technical staff & strict remote MCP clients (WorkBuddy / Codex / Gemini App) | 18 KB zero-Python native Windows `canonbase-bridge.exe` (`bundle-staff` ZIP, proxy-immune) + Gemini-clean JSON Schema sanitization, `ToolAnnotations`, and read-only Capability URLs (`/mcp/{id}/cap/{secret}`) |
 
 ## Architecture & isolation flow
 
@@ -87,7 +89,8 @@ Open `dist/web/demo-public/index.html` beside `dist/web/demo-admin_full/index.ht
 | [`configs/projects/`](configs/projects/demo.yaml) | Per-project YAML config (`demo.yaml`; add new KBs with zero Python code) |
 | [`configs/policies/`](configs/policies/demo-roles.yaml) | RBAC role tool whitelists, declarative YAML linter rules, and Bearer token hash template |
 | [`configs/harness/`](configs/harness/README.md) | Antigravity, Codex CLI, Gemini CLI, and remote client templates + 5-step copywriting skill |
-| [`configs/deploy/`](configs/deploy/README.md) | Windows persistent daemon, daily Online Backup, firewall, Caddy TLS, and WireGuard `/32` + `frp` TLS relay scripts |
+| [`configs/deploy/`](configs/deploy/README.md) | Windows persistent daemon, daily Online Backup, firewall, Caddy TLS, WireGuard `/32` + `frp` TLS relay, and 24×7 cloud `replica_ro` sync scripts |
+| [`tools/windows-bridge/`](tools/windows-bridge/README.md) | Zero-dependency C# source & build script for the ~18 KB native Windows `canonbase-bridge.exe` |
 | [`examples/demo-kb/`](examples/demo-kb/seed_demo.py) | Turnkey Starport Ops Demo KB seed script and read-only sample assets |
 | [`docs/`](docs/QUICKSTART.md) | [Quickstart](docs/QUICKSTART.md), [Architecture](docs/ARCHITECTURE.md), and [LAN / Relay Deployment](docs/DEPLOY-RELAY.md) |
 | [`tests/`](tests/test_public_demo_e2e.py) | Standalone storage, rollback, RBAC/linter, 10-way concurrency, backup, and Demo E2E tests |

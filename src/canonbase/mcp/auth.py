@@ -6,7 +6,7 @@ import hmac
 import time
 from collections import defaultdict, deque
 
-from canonbase.core.config import GatewayConfig, TokenSpec, hash_token
+from canonbase.core.config import CapabilityUrlSpec, GatewayConfig, TokenSpec, hash_token
 from canonbase.core.models import ActorContext, CanonBaseError
 
 ALL_READ_TOOLS = {
@@ -22,18 +22,40 @@ ALL_READ_TOOLS = {
     "lint_outgoing_draft",
 }
 
-ALL_WRITE_TOOLS = {
+MUTATING_CORE_TOOLS = {
     "patch_section",
     "upsert_param",
     "record_decision",
     "link_edge",
-    "submit_handoff",
-    "list_handoff",
     "approve_proposal",
     "rollback_revision",
 }
 
+ALL_WRITE_TOOLS = MUTATING_CORE_TOOLS | {"submit_handoff", "list_handoff"}
+
 ALL_TOOLS = ALL_READ_TOOLS | ALL_WRITE_TOOLS
+
+
+def downgrade_actor_for_replica(
+    actor: ActorContext,
+    *,
+    allow_offline_submit_handoff: bool = True,
+) -> ActorContext:
+    """在只读副本节点（replica_ro）物理降级上下文：清空可写区段并剔除全部落库写工具。"""
+    if "*" in actor.allowed_tools:
+        allowed = set(ALL_READ_TOOLS) | {"list_handoff"}
+        if allow_offline_submit_handoff:
+            allowed.add("submit_handoff")
+    else:
+        allowed = set(actor.allowed_tools) - MUTATING_CORE_TOOLS
+        if not allow_offline_submit_handoff:
+            allowed.discard("submit_handoff")
+    return actor.model_copy(
+        update={
+            "allowed_tools": allowed,
+            "writable_zones": set(),
+        }
+    )
 
 
 class SlidingWindowRateLimiter:
@@ -65,6 +87,7 @@ class TokenAuthenticator:
     def __init__(self, gateway_config: GatewayConfig) -> None:
         self.gateway_config = gateway_config
         self._tokens: list[TokenSpec] = list(gateway_config.tokens)
+        self._capability_urls: list[CapabilityUrlSpec] = list(gateway_config.capability_urls)
         self._limiter = SlidingWindowRateLimiter()
 
     def authenticate(
@@ -121,6 +144,64 @@ class TokenAuthenticator:
             role=matched.role,
             allowed_tools=allowed,
             writable_zones=set(role_policy.writable_zones),
+            can_view_superseded=role_policy.can_view_superseded,
+            max_assemble_chars=role_policy.max_assemble_chars,
+            rate_limit_per_min=role_policy.rate_limit_per_min,
+        )
+        if consume_rate_limit:
+            self._limiter.check_and_record(actor.actor_id, actor.rate_limit_per_min)
+        return actor
+
+    def authenticate_capability(
+        self,
+        raw_secret: str,
+        *,
+        project_id: str,
+        consume_rate_limit: bool = True,
+    ) -> ActorContext:
+        """校验免 OAuth 高熵只读 Capability URL 路径密钥。
+
+        安全铁律：
+        1. 密钥不存在、已禁用、跨项目或绑定了带写权限角色时，一律返回 404（绝不返回 401 + WWW-Authenticate）；
+        2. 仅允许绑定 writable_zones 为空的只读角色，且物理裁剪为纯读工具子集（不含 submit_handoff）。
+        """
+        secret = raw_secret.strip()
+        if not secret or len(secret) < 32:
+            raise CanonBaseError("CAPABILITY_NOT_FOUND", "Not Found", status_code=404)
+
+        digest = hash_token(secret)
+        matched: CapabilityUrlSpec | None = None
+        for spec in self._capability_urls:
+            if hmac.compare_digest(spec.secret_sha256.lower(), digest.lower()):
+                matched = spec
+                break
+
+        if matched is None or matched.disabled or matched.project_id != project_id:
+            raise CanonBaseError("CAPABILITY_NOT_FOUND", "Not Found", status_code=404)
+
+        proj_cfg = self.gateway_config.projects.get(project_id)
+        if proj_cfg is None:
+            raise CanonBaseError("CAPABILITY_NOT_FOUND", "Not Found", status_code=404)
+
+        role_policy = proj_cfg.roles.get(matched.role)
+        if role_policy is None:
+            raise CanonBaseError("CAPABILITY_NOT_FOUND", "Not Found", status_code=404)
+
+        # 硬红线：禁止任何带写权限的角色绑定 Capability URL（避免路径泄露演变为写风险）
+        if (
+            role_policy.writable_zones
+            or "*" in role_policy.allowed_tools
+            or (set(role_policy.allowed_tools) & MUTATING_CORE_TOOLS)
+        ):
+            raise CanonBaseError("CAPABILITY_NOT_FOUND", "Not Found", status_code=404)
+
+        pure_read_allowed = (set(role_policy.allowed_tools) - MUTATING_CORE_TOOLS) - {"submit_handoff"}
+        actor = ActorContext(
+            project_id=project_id,
+            actor_id=matched.actor_id,
+            role=matched.role,
+            allowed_tools=pure_read_allowed,
+            writable_zones=set(),
             can_view_superseded=role_policy.can_view_superseded,
             max_assemble_chars=role_policy.max_assemble_chars,
             rate_limit_per_min=role_policy.rate_limit_per_min,

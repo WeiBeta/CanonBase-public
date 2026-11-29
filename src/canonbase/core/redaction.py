@@ -19,15 +19,15 @@ DEFAULT_STUB_TEMPLATE = (
 
 
 def role_has_access(role: str, allowed_roles: list[str]) -> bool:
-    """判定指定角色是否有权读取目标对象（admin / admin_full / executive_full 拥有全局只读穿透权）。"""
-    if role in ("admin", "admin_full", "executive_full"):
+    """判定指定角色是否有权读取目标对象（admin / admin_full / executive_full / executive_readonly 拥有全局只读穿透权）。"""
+    if role in ("admin", "admin_full", "executive_full", "executive_readonly"):
         return True
     return role in allowed_roles or "*" in allowed_roles or "public" in allowed_roles
 
 
 def strip_inline_restricted_blocks(body_md: str, role: str) -> tuple[str, int]:
     """剥离正文中当前角色无权查看的 <!-- cb:roles=... --> 内联块，返回 (脱敏正文, 剥离块数)。"""
-    if role in ("admin", "admin_full", "executive_full"):
+    if role in ("admin", "admin_full", "executive_full", "executive_readonly"):
         # 管理员查看完整内容（仅剥离外层注释标记与边界换行，完整保留行首 Markdown 缩进）
         cleaned = _INLINE_BLOCK_RE.sub(lambda m: m.group(2).strip("\n"), body_md)
         return cleaned, 0

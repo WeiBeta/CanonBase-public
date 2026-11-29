@@ -90,3 +90,45 @@ sudo bash configs/deploy/vps-relay/add-staff-peer.sh alice
 ```
 
 将生成的 `/etc/canonbase-relay/peers/alice.conf` 交付给成员导入 WireGuard 客户端即可通过 `http://10.66.0.1:18765/mcp/demo` 与 `http://10.66.0.1:18765/web/demo/staff_ops/index.html` 安全访问。
+
+---
+
+## 三、24×7 云端只读副本模式（`replica_ro`）、免 Python 员工桥接包与 Gemini App 兼容
+
+当主写入宿主机并非 24 小时开机时，可在 VPS 上直接运行 **云端 24×7 只读副本模式（`--node-mode replica_ro`）**：
+
+- **零脑裂单主架构**：主写入节点通过 `canonbase sync push` 进行 `(write_epoch, rev_id, head_sha256, lease_holder)` 四元组握手，单向推送 SQLite Online Backup 快照、非高密物理资产与静态 Web，云端通过 `swap_repository()` 实现零停机原子切换；
+- **离线提案自动回流**：远程只读同事在云端副本调用 `submit_handoff` 时自动落入隔离的 `remote_proposals.db`，主节点上线同步时自动拉回主库 `cb_handoff_inbox` 并 ACK；
+- **预埋 Phase 2 云端升主接口**：`/internal/sync/{project}/lease/promote` 与 `canonbase sync promote-cloud` 默认硬锁闭（`allow_lease_promotion=False`），未来需要云端接管写主权时可按需平滑开启。
+
+### 1. VPS 端启动 24×7 只读副本
+
+```bash
+sudo ALLOWED_PROJECT="demo" bash configs/deploy/vps-relay/setup-vps-replica.sh
+```
+
+### 2. 主节点推送同步（支持注册定时后台任务）
+
+```powershell
+$env:CANONBASE_SYNC_TOKEN = "<from /etc/canonbase-relay/sync.env>"
+pwsh -File configs/deploy/home-tunnel/sync-to-cloud.ps1 -Project demo
+```
+
+### 3. 为非技术员工生成免装 Python 的 Windows 桥接包（`canonbase-bridge.exe`）
+
+```powershell
+pwsh -File tools/windows-bridge/build-bridge.ps1
+uv run canonbase bundle-staff `
+  --project demo --role staff_ops --staff-name alice `
+  --url http://10.66.0.1:18765/mcp/demo --token-env STAFF_ALICE_TOKEN
+```
+
+产出包含 18 KB 原生 `.NET 4.8` `canonbase-bridge.exe`（自动绕过 Clash/系统代理）、预填 `canonbase-bridge.json`、`一键自检.bat` 与多端配置卡的 UTF-8 安全 ZIP。
+
+### 4. Gemini App（PC 桌面版 / 网页版）免 OAuth 只读 Capability URL
+
+```bash
+uv run canonbase token-gen --capability
+```
+
+将生成的 `secret_sha256` 登记到 `tokens.local.yaml` 的 `capability_urls:`（仅允许绑定 `writable_zones: []` 只读角色，带写权限角色会被网关物理硬拒 `404`），配合 HTTPS 反代/Cloudflare Named Tunnel（务必对 `/mcp/<project>/cap/` 配置 `access_log off;`）即可在 Gemini App `Settings → Connected Apps → Add custom app` 免 OAuth 接入。

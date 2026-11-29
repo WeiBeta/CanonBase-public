@@ -53,6 +53,7 @@ class ProjectRuntime:
     ) -> None:
         self.config = config
         self.repo = repo
+        self.read_only = bool(getattr(repo, "read_only", False))
         resolved_plugin = plugin if plugin is not None else load_plugin(config.plugin)
         self.plugin = resolved_plugin
         self.write_lock = asyncio.Lock()
@@ -61,7 +62,8 @@ class ProjectRuntime:
         custom_words = list(config.custom_dict_words)
         validator_hooks = []
         if resolved_plugin is not None:
-            resolved_plugin.register_schema(self.repo)
+            if not self.read_only:
+                resolved_plugin.register_schema(self.repo)
             custom_words.extend(resolved_plugin.get_custom_dict_words())
             validator_hooks.extend(resolved_plugin.get_validator_hooks(self.repo))
 
@@ -74,6 +76,31 @@ class ProjectRuntime:
             keyframe_interval=config.keyframe_interval,
             plugin_validators=validator_hooks,
         )
+
+    def swap_repository(
+        self,
+        new_repo: SQLiteCanonRepository,
+        *,
+        new_asset_roots: dict[str, str] | None = None,
+    ) -> None:
+        """原子替换底层 SQLite 仓储句柄（用于云端 replica_ro 收到新快照后的零停机切库）。"""
+        old_repo = self.repo
+        new_repo.initialize()
+        validator_hooks = (
+            list(self.plugin.get_validator_hooks(new_repo)) if self.plugin is not None else []
+        )
+        self.repo = new_repo
+        self.read_only = bool(getattr(new_repo, "read_only", False))
+        if new_asset_roots is not None:
+            self.config.asset_roots = dict(new_asset_roots)
+        self.patch_service = PatchService(
+            repo=new_repo,
+            segmenter=self.segmenter,
+            linter=self.linter,
+            keyframe_interval=self.config.keyframe_interval,
+            plugin_validators=validator_hooks,
+        )
+        old_repo.close()
 
     def close(self) -> None:
         self.repo.close()

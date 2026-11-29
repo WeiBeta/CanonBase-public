@@ -14,8 +14,24 @@ tokens:
     token_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
     disabled: true
 
+  - actor_id: demo-owner-cloud-ro
+    project_id: demo
+    role: executive_readonly
+    token_sha256: "3333333333333333333333333333333333333333333333333333333333333333"
+    disabled: true
+
   - actor_id: demo-public-reader
     project_id: demo
     role: public
     token_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+    disabled: true
+
+# Optional: OAuth-free Read-Only Capability URLs (for remote read-only clients such as Gemini App)
+# Generate with: uv run canonbase token-gen --capability
+# Hard security rule: roles with non-empty writable_zones are ALWAYS rejected with 404.
+capability_urls:
+  - actor_id: demo-gemini-staff-ro
+    project_id: demo
+    role: staff_ops
+    secret_sha256: "4444444444444444444444444444444444444444444444444444444444444444"
     disabled: true

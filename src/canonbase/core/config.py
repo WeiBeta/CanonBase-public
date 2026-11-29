@@ -70,13 +70,30 @@ class TokenSpec(BaseModel):
     disabled: bool = False
 
 
+class CapabilityUrlSpec(BaseModel):
+    """免 OAuth 只读 Capability URL 密钥条目（高熵路径本身即凭据，物理限死仅可绑定只读角色）。"""
+
+    actor_id: str
+    project_id: str
+    role: str
+    secret_sha256: str = Field(min_length=64, max_length=64)
+    disabled: bool = False
+
+
 class GatewayConfig(BaseModel):
     """单常驻 FastMCP 网关配置。"""
 
     host: str = "127.0.0.1"
     port: int = 8765
+    node_id: str = "local-primary"
+    node_mode: Literal["primary", "replica_ro"] = "primary"
     projects: dict[str, ProjectConfig] = Field(default_factory=dict)
     tokens: list[TokenSpec] = Field(default_factory=list)
+    capability_urls: list[CapabilityUrlSpec] = Field(default_factory=list)
+    sync_token_sha256: str | None = None
+    allow_lease_promotion: bool = False
+    enable_offline_proposals: bool = True
+    allowed_origins: list[str] = Field(default_factory=lambda: ["https://gemini.google.com"])
 
 
 def hash_token(raw_token: str) -> str:
@@ -115,3 +132,9 @@ def load_tokens_file(tokens_path: Path) -> list[TokenSpec]:
     """加载本地 Token 哈希配置（如 tokens.local.yaml）。"""
     raw = load_yaml_file(tokens_path)
     return [TokenSpec.model_validate(item) for item in raw.get("tokens", [])]
+
+
+def load_capability_urls_file(tokens_path: Path) -> list[CapabilityUrlSpec]:
+    """从 tokens.local.yaml 加载免 OAuth 只读 Capability URL 哈希配置（可选）。"""
+    raw = load_yaml_file(tokens_path)
+    return [CapabilityUrlSpec.model_validate(item) for item in raw.get("capability_urls", [])]

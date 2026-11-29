@@ -30,6 +30,8 @@
 | 传统检查只打软告警、违规稿件照样发出去 | 声明式 YAML 硬阻断 Linter，写前校验 + `lint_outgoing_draft` 出稿双轨拦截（命中任一 `blocker` 直接拒放） |
 | 多 Agent 并行写冲突、改坏难回退 | 每项目异步写锁 + `expected_revision` 乐观锁 + `idempotency_key` 幂等键 + 唯一锚点 `patch_section` + 关键帧历史与一键 `rollback_revision` |
 | 给远程同事开放访问时裸奔公网 HTTP 或泄露写权限 | 网关默认开启 `block_remote_admin=true`（非回环或带 `X-CanonBase-Ingress: remote-relay` 写角色直返 `403 REMOTE_WRITE_FORBIDDEN`）+ WireGuard `/32` & `frp` TLS 中继脚本 |
+| 主写入物理机无法 24×7 开机值守 | 双模 `--node-mode replica_ro` 云端 24×7 只读副本：四元组版本握手、零停机原子切库、离线员工 `submit_handoff` 自动回流主库与防脑裂写纪元护栏 |
+| 非技术员工装环境门槛高 / Gemini App PC 协议挑剔 | ~18 KB 免 Python 原生 Windows `canonbase-bridge.exe`（抗代理 + `bundle-staff` 一键交付包）+ Gemini 严格 Schema 净化、`ToolAnnotations` 与只读 Capability URL |
 
 ## 架构与隔离流转
 
@@ -87,7 +89,8 @@ uv run canonbase serve --host 127.0.0.1 --port 18765
 | [`configs/projects/`](configs/projects/demo.yaml) | 项目独立实例配置样例（`demo.yaml`，新业务线零代码接入） |
 | [`configs/policies/`](configs/policies/demo-roles.yaml) | RBAC 角色白名单、声明式 YAML Linter 规则与 Token 哈希模板 |
 | [`configs/harness/`](configs/harness/README.md) | Antigravity、Codex CLI、Gemini CLI 与远程只读客户端接入模板及五步写作技能 |
-| [`configs/deploy/`](configs/deploy/README.md) | Windows 零黑窗常驻、每日热备、防火墙收敛、Caddy 内网 TLS 与 WireGuard `/32` + `frp` TLS 中继脚本 |
+| [`configs/deploy/`](configs/deploy/README.md) | Windows 零黑窗常驻、每日热备、防火墙收敛、Caddy 内网 TLS、WireGuard `/32` + `frp` TLS 中继与 24×7 云端只读副本同步脚本 |
+| [`tools/windows-bridge/`](tools/windows-bridge/README.md) | 零依赖 C# 源码与编译脚本，产出 ~18 KB 原生 Windows 桥接程序 `canonbase-bridge.exe` |
 | [`examples/demo-kb/`](examples/demo-kb/seed_demo.py) | 开箱即用的「星港运营示范库」灌入脚本与只读示范资产 |
 | [`docs/`](docs/QUICKSTART.md) | [快速开始](docs/QUICKSTART.md)、[系统架构](docs/ARCHITECTURE.md) 与 [局域网/跨公网中继部署](docs/DEPLOY-RELAY.md) |
 | [`tests/`](tests/test_public_demo_e2e.py) | 独立存储、回滚、RBAC/Linter、10 并发乐观锁、热备与示范库端到端验收测试 |
