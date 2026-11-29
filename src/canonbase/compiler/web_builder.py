@@ -445,7 +445,7 @@ def compile_static_web_for_role(
             raw_snippet = re.sub(r"\s+", " ", a.mirror_text[:180]).strip()
             safe_snippet = (
                 raw_snippet
-                if role in ("admin", "executive_full")
+                if role in ("admin", "admin_full", "admin_readonly", "executive_full", "executive_readonly")
                 or runtime.linter.lint_text(raw_snippet, audience=role).passed
                 else f"成品文件（{a.category}），请经受控下载口查阅正文"
             )
@@ -513,7 +513,7 @@ def compile_static_web_for_role(
 
     # 6. 出站零泄露机械门禁：非高管角色编译产物全量过 Linter，命中任一 blocker 立刻中止！
     leak_block_count = 0
-    if role not in ("admin", "executive_full"):
+    if role not in ("admin", "admin_full", "admin_readonly", "executive_full", "executive_readonly"):
         leak_hits: list[str] = []
         for rel_p, content in rendered_files.items():
             if rel_p.endswith((".css", "app.js")):

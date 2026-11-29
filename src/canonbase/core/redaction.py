@@ -18,16 +18,40 @@ DEFAULT_STUB_TEMPLATE = (
 )
 
 
+# 全局最高只读穿透角色集（涵盖新旧命名及 _full/_readonly 后缀）
+FULL_READ_ROLES = frozenset(
+    {"admin", "admin_full", "admin_readonly", "executive_full", "executive_readonly"}
+)
+
+
+def normalize_data_tier(role: str) -> str:
+    """将带动作后缀的角色名（如 admin_readonly / co_admin_readonly / user_readonly / guest_readonly）归一为纯数据视野层。"""
+    r = role.strip()
+    for suffix in ("_readonly", "_full"):
+        if r.endswith(suffix) and len(r) > len(suffix):
+            return r[: -len(suffix)]
+    return r
+
+
 def role_has_access(role: str, allowed_roles: list[str]) -> bool:
-    """判定指定角色是否有权读取目标对象（admin / admin_full / executive_full / executive_readonly 拥有全局只读穿透权）。"""
-    if role in ("admin", "admin_full", "executive_full", "executive_readonly"):
+    """判定指定角色是否有权读取目标对象（admin / executive 家族拥有全局只读穿透权；支持视野层与动作后缀正交匹配）。"""
+    tier = normalize_data_tier(role)
+    if role in FULL_READ_ROLES or tier == "admin":
         return True
-    return role in allowed_roles or "*" in allowed_roles or "public" in allowed_roles
+    allowed_set = set(allowed_roles)
+    return (
+        role in allowed_set
+        or tier in allowed_set
+        or "*" in allowed_set
+        or "public" in allowed_set
+        or "guest" in allowed_set
+    )
 
 
 def strip_inline_restricted_blocks(body_md: str, role: str) -> tuple[str, int]:
     """剥离正文中当前角色无权查看的 <!-- cb:roles=... --> 内联块，返回 (脱敏正文, 剥离块数)。"""
-    if role in ("admin", "admin_full", "executive_full", "executive_readonly"):
+    tier = normalize_data_tier(role)
+    if role in FULL_READ_ROLES or tier == "admin":
         # 管理员查看完整内容（仅剥离外层注释标记与边界换行，完整保留行首 Markdown 缩进）
         cleaned = _INLINE_BLOCK_RE.sub(lambda m: m.group(2).strip("\n"), body_md)
         return cleaned, 0
@@ -36,8 +60,8 @@ def strip_inline_restricted_blocks(body_md: str, role: str) -> tuple[str, int]:
 
     def _repl(match: re.Match[str]) -> str:
         nonlocal redacted_count
-        allowed = [r.strip() for r in match.group(1).split(",") if r.strip()]
-        if role in allowed or "*" in allowed:
+        allowed = {r.strip() for r in match.group(1).split(",") if r.strip()}
+        if role in allowed or tier in allowed or "*" in allowed:
             return match.group(2).strip("\n")
         redacted_count += 1
         return ""

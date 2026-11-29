@@ -51,8 +51,17 @@ class LinterEngine:
                     )
                 )
 
+        aud_candidates = {audience}
+        for suffix in ("_readonly", "_full"):
+            if audience.endswith(suffix) and len(audience) > len(suffix):
+                aud_candidates.add(audience[: -len(suffix)])
+        if "guest" in aud_candidates:
+            aud_candidates.add("public")
+
         # 2. 对外公开稿严禁残留 【待定】/【待补充】 占位符
-        if self.policy.forbid_tbd_placeholders_on_public and audience in ("public", "partner"):
+        if self.policy.forbid_tbd_placeholders_on_public and bool(
+            aud_candidates & {"public", "guest", "partner"}
+        ):
             for m in _TBD_PLACEHOLDER_RE.finditer(text):
                 violations.append(
                     LintViolation(
@@ -69,7 +78,7 @@ class LinterEngine:
         # 3. 声明式项目规则集（自定义防泄密规则与合规/法务违禁词）
         for pattern, idx in self._compiled:
             rule = self.policy.rules[idx]
-            if "*" not in rule.audiences and audience not in rule.audiences:
+            if "*" not in rule.audiences and not (aud_candidates & set(rule.audiences)):
                 continue
             for m in pattern.finditer(text):
                 violations.append(

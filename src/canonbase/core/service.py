@@ -179,7 +179,7 @@ class ProjectRuntime:
 
         # 近 3 条自动轮转变更摘要（管理员/设计/工程角色可见）
         recent_changes: list[dict[str, Any]] = []
-        if actor.role in ("admin", "executive_full", "design", "engineering"):
+        if actor.role in ("admin", "admin_full", "admin_readonly", "executive_full", "executive_readonly", "design", "engineering"):
             for r in self.repo.list_revisions(limit=3):
                 recent_changes.append(
                     {

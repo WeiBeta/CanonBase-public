@@ -311,7 +311,7 @@ def build_sync_bundle(
                 non_admin_roles = [
                     r
                     for r in ast.allowed_roles
-                    if r not in ("admin", "admin_full", "executive_full", "executive_readonly")
+                    if r not in ("admin", "admin_full", "admin_readonly", "executive_full", "executive_readonly")
                 ]
                 if not non_admin_roles:
                     continue

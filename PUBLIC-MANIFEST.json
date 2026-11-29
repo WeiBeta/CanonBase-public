@@ -229,7 +229,7 @@
     {
       "bytes": 1118,
       "path": "pyproject.toml",
-      "sha256": "8fbd28097a17d77028fe0842e6f313a34616e23ecd33db12bcb3fbf781bf5667"
+      "sha256": "afb51c33d0abaf2b45f95b72bc111a10abb678a727cbe324f7a4a0147d3b8671"
     },
     {
       "bytes": 293,
@@ -252,9 +252,9 @@
       "sha256": "6848fefe274f35da0c3b60366745f850019c69694d21f27eb5c7fe235c44e290"
     },
     {
-      "bytes": 24280,
+      "bytes": 24388,
       "path": "src/canonbase/compiler/web_builder.py",
-      "sha256": "db7e77d5a7979460451c3330c72758e9ac1df34d7900ee87a700fc15f9c5c47e"
+      "sha256": "72059ad57e505e30dabc38a4b66b243365162fae21c13f19258d5851fc33ec45"
     },
     {
       "bytes": 0,
@@ -292,9 +292,9 @@
       "sha256": "deab206d49712296aa6fde4e381550e60a0a5d2bf08203be229e3d56e5cc364d"
     },
     {
-      "bytes": 5699,
+      "bytes": 6441,
       "path": "src/canonbase/core/redaction.py",
-      "sha256": "022b16aa97702566210b1fc5f8db701fe613c50999cb6ee078ce90936e06e4ff"
+      "sha256": "c6beb1c06062197ea9ed26d25e91fbb53c645421cd975af54c9cc7ef543eddfd"
     },
     {
       "bytes": 4443,
@@ -307,9 +307,9 @@
       "sha256": "df1fb308e27d4bf3ca65f1981cbc5d38cb21d9215383b3692f03813051210af6"
     },
     {
-      "bytes": 27615,
+      "bytes": 27669,
       "path": "src/canonbase/core/service.py",
-      "sha256": "3add739bc80389ac45115a1faaf420e40b86078c70c90dc07a65b12da4c9cb62"
+      "sha256": "ecc4bcbd15ff6cbf5b9435aeccf75a3d9a39df1026f3df3403f95a52892d7915"
     },
     {
       "bytes": 49,
@@ -327,9 +327,9 @@
       "sha256": "20c3e74f58f0209fdf849b91c38e546c2a31ed85cbdf3137b22287d76134f653"
     },
     {
-      "bytes": 39614,
+      "bytes": 39632,
       "path": "src/canonbase/core/sync.py",
-      "sha256": "8eb13fc29c5a2ac4b2e80668135cef49b888983e2c57452e5e3367d0aa7d4039"
+      "sha256": "b9faf7a42e5fb13f0e631f9946aa7431b38acf912871869ffd619babd8d137b8"
     },
     {
       "bytes": 0,
@@ -342,9 +342,9 @@
       "sha256": "bf6eefc52c422d6eb0e48bfbe8f85a7d8e7152fa5325350f2df72b83a7653ef9"
     },
     {
-      "bytes": 5645,
+      "bytes": 5996,
       "path": "src/canonbase/linter/engine.py",
-      "sha256": "08b3581aa75ad0032913d5a475c8eedf805243a021685626fda015420c2d9388"
+      "sha256": "812de82e4738a9aef84aea6f7a8f2b6a7e99230f992aa3c6270dc4130c5d25dd"
     },
     {
       "bytes": 0,
@@ -372,9 +372,9 @@
       "sha256": "a2c27d8d8d3df3b08da74b65e962f3754f49e083f81d64a078f74cef0490a425"
     },
     {
-      "bytes": 39185,
+      "bytes": 39253,
       "path": "src/canonbase/mcp/server.py",
-      "sha256": "b8147ddd27e8b90f37f2e3d576c21403d300a0f0213766673e3f4e0169411be4"
+      "sha256": "3557b33f408b05678bb74ed6257a5ff1597306e5624c6b1faf7d54b08ca6a820"
     },
     {
       "bytes": 10735,
@@ -469,11 +469,11 @@
     {
       "bytes": 309213,
       "path": "uv.lock",
-      "sha256": "81a9b3a76d66afde0d14633a9438b3d3985c034ca936f3447d649507fdad4960"
+      "sha256": "bd5b6976ecb8d059766307f618cab84327431770a9b8efbfa4057cd630d00b4f"
     }
   ],
   "license": "AGPL-3.0-only",
   "project": "CanonBase-public",
-  "release_tag": "public-1.1.0-r1",
+  "release_tag": "public-1.1.1-r1",
   "schema_version": 1
 }

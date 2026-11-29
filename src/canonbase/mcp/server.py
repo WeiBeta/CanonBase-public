@@ -788,7 +788,10 @@ def create_gateway_app(
             return JSONResponse(exc.to_dict(), status_code=exc.status_code)
 
         # 严格角色隔离：仅允许访问与自身角色一致的静态视图（全域视角角色可检阅各视图）
-        if actor.role not in ("admin", "executive_full", "executive_readonly") and actor.role != target_role:
+        if (
+            actor.role not in ("admin", "admin_full", "admin_readonly", "executive_full", "executive_readonly")
+            and actor.role != target_role
+        ):
             return JSONResponse(
                 {"error": "FORBIDDEN_WEB_ROLE", "message": f"角色 {actor.role} 无权浏览 {target_role} 视图"},
                 status_code=403,
